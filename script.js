@@ -84,7 +84,7 @@ const S = {
   isServe: false,
   soundEvents: [],
   netDisconnected: false,
-  net: { peer: null, conn: null, code: '', guestTarget: { x: 0.5, y: 0.36 }, remoteTarget: { x: 0.5, y: 0.36 } },
+  net: { peer: null, conn: null, code: '', guestTarget: { x: 0.5, y: 0.36 }, remoteTarget: { x: 0.5, y: 0.36 }, sendAcc: 0, inputAcc: 0, target: null },
   theme: 'logo',
   batStyle: 'classic',
   cfg: LEVELS.easy,
@@ -260,9 +260,10 @@ function hideMsg() { msgEl.classList.add('hidden'); }
 function modeLabel() {
   if (S.mode === 'local') return '2P LOCAL';
   if (S.mode === 'online-host' || S.mode === 'online-guest') return 'ONLINE';
-  return S.cfg.name;
+  return (S.cfg || LEVELS.easy).name;
 }
 function startMatch() {
+  if (!LEVELS[S.level]) S.level = 'easy';
   S.cfg = LEVELS[S.level];
   S.scores.player = 0;
   S.scores.ai = 0;
@@ -285,7 +286,7 @@ function startMatch() {
   S.net.guestTarget.x = 0.5; S.net.guestTarget.y = AI_Y;
   S.ball.z = 0.3; S.ball.vx = S.ball.vy = S.ball.vz = 0; S.ball.spin = 0;
   levelTag.textContent = modeLabel();
-  const tt = $('targetTag'); if (tt) tt.textContent = 'FIRST TO 10 · WIN BY 2';
+  const tt = $('targetTag'); if (tt) tt.textContent = 'FIRST TO 10';
   const pl = $('pLabel'), al = $('aLabel');
   if (pl) pl.textContent = S.mode === 'computer' ? 'YOU' : 'PLAYER 1';
   if (al) al.textContent = S.mode === 'computer' ? 'COMPUTER' : 'PLAYER 2';
@@ -304,9 +305,8 @@ function startMatch() {
   flash('MATCH START · ' + modeLabel(), 1.2);
 }
 function matchWinner() {
-  const p = S.scores.player, a = S.scores.ai;
-  if (p >= TARGET_SCORE && p - a >= 2) return 'player';
-  if (a >= TARGET_SCORE && a - p >= 2) return 'ai';
+  if (S.scores.player >= TARGET_SCORE) return 'player';
+  if (S.scores.ai >= TARGET_SCORE) return 'ai';
   return null;
 }
 function pauseMatch() {
@@ -408,16 +408,25 @@ function prepareServe() {
   S.lastHitter = ser;
   S.bounceCount = 0;
   S.stage = 'serve';
-  S.timer = 0.5;
-  if (S.mode === 'computer') flash(ser === 'player' ? 'YOUR SERVE' : 'COMPUTER TO SERVE', 0.9);
-  else flash(ser === 'player' ? 'P1 SERVE' : 'P2 SERVE', 0.9);
+  const humanServer = (ser === 'player') || S.mode !== 'computer';
+  S.timer = humanServer ? 3.0 : 0.8;
+  if (S.mode === 'computer') flash(ser === 'player' ? 'YOUR SERVE — TAP TO SERVE' : 'COMPUTER TO SERVE', 1.2);
+  else flash(ser === 'player' ? 'P1 SERVE — TAP TO SERVE' : 'P2 SERVE — TAP TO SERVE', 1.2);
+}
+function tryServe(who) {
+  if (S.stage !== 'serve') return;
+  if (S.mode === 'online-guest') {
+    if (who === 'ai') sendCtrlServe();
+    return;
+  }
+  if (S.server === who) releaseServe();
 }
 function releaseServe() {
   const ser = S.server;
   const b = S.ball;
-  const tx = clamp(0.5 + (Math.random() - .5) * 0.72, 0.12, 0.88);
+  const tx = clamp(0.5 + (Math.random() - .5) * 0.55, 0.2, 0.8);
   const ty = ser === 'player' ? 0.30 + Math.random() * 0.38 : 1.32 + Math.random() * 0.38;
-  launch(b, tx, ty, 0.85, b.z);
+  launch(b, tx, ty, 1.05, b.z);
   S.stage = 'rally';
   S.isServe = true;
   S.bounceCount = 0;
@@ -426,7 +435,8 @@ function releaseServe() {
 }
 
 function newAiNoise() {
-  if (Math.random() < S.cfg.missRate) {
+  const cfg = S.cfg || LEVELS.easy;
+  if (Math.random() < cfg.missRate) {
     const dir = Math.random() < 0.5 ? -1 : 1;
     return dir * (0.15 + Math.random() * 0.15);   // misjudged shot → the ball gets past
   }
@@ -551,14 +561,6 @@ function subStep(h) {
     b.vx *= 0.25; b.vy *= -0.2; b.vz = 0;
     Sound.net();
     S.soundEvents.push({ k: 'net' });
-    if (S.isServe) {
-      // real TT rule: serve clips net and lands in = let, serve again (no point)
-      S.isServe = false;
-      S.stage = 'point';
-      S.timer = 0.8;
-      flash('LET · SERVE AGAIN', 0.9);
-      return;
-    }
     pointTo(other(S.lastHitter), 'NET');
     return;
   }
@@ -672,8 +674,11 @@ function moveTopTo(x, y) {
   else { S.ai.tx = cx; S.ai.ty = cy; }
 }
 function whoForTouch(t) {
-  if (S.mode === 'local') return t.y >= 1 ? 'player' : 'ai';  // phone: upper touch = P2, lower touch = P1
   if (S.mode === 'online-guest') return 'ai';
+  if (S.mode === 'local') {
+    // pehli ungli/mouse = Player 1, dusri saath wali ungli = Player 2 (phone multi-touch)
+    return pointersHas('player') ? 'ai' : 'player';
+  }
   return 'player';
 }
 function routePointer(e, isDown) {
@@ -685,7 +690,10 @@ function routePointer(e, isDown) {
   let who = activePointers.get(e.pointerId);
   if (isDown || !who) { who = whoForTouch(t); activePointers.set(e.pointerId, who); }
   if (who === 'ai') moveTopTo(t.x, t.y); else movePlayerTo(t.x, t.y);
-  if (isDown) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
+  if (isDown) {
+    tryServe(who);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  }
 }
 canvas.addEventListener('pointerdown', e => routePointer(e, true));
 canvas.addEventListener('pointermove', e => { if (activePointers.has(e.pointerId)) routePointer(e, false); });
@@ -707,6 +715,15 @@ window.addEventListener('keydown', e => {
     else if (k === 'enter' && !$('mode').classList.contains('hidden')) $('modeNextBtn').click();
     return;
   }
+  if (S.stage === 'serve') {
+    if (S.mode === 'online-guest') {
+      if (k === ' ' || k.indexOf('arrow') === 0 || ['i', 'j', 'k', 'l'].includes(k)) tryServe('ai');
+    } else if (S.server === 'player' && (k === ' ' || ['w', 'a', 's', 'd'].includes(k))) {
+      releaseServe();
+    } else if (S.server === 'ai' && S.mode !== 'computer' && (k === ' ' || k.indexOf('arrow') === 0 || ['i', 'j', 'k', 'l'].includes(k))) {
+      releaseServe();
+    }
+  }
   if (k === 'p' || k === 'escape') S.stage === 'paused' ? resumeMatch() : pauseMatch();
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -722,7 +739,7 @@ function setMode(m) {
   selectedMode = m;
   document.querySelectorAll('.mode-card').forEach(c => c.classList.toggle('selected', c.dataset.mode === m));
   $('onlinePanel').classList.toggle('hidden', m !== 'online');
-  $('modeNextBtn').textContent = m === 'computer' ? 'CHOOSE DIFFICULTY →' : m === 'local' ? 'START MATCH →' : 'CREATE / JOIN KARO ↑';
+  $('modeNextBtn').textContent = m === 'computer' ? 'CHOOSE DIFFICULTY →' : m === 'local' ? 'START MATCH →' : 'CREATE OR JOIN ↑';
   if (m === 'online') statusEl.textContent = 'ONLINE';
 }
 document.querySelectorAll('.mode-card').forEach(card => {
@@ -751,6 +768,7 @@ $('copyLinkBtn').addEventListener('click', () => {
 
 document.querySelectorAll('.level-card').forEach(card => {
   card.addEventListener('click', () => {
+    if (!card.dataset.level) return;   // mode cards share styling but are not difficulty cards
     document.querySelectorAll('.level-card').forEach(c => c.classList.remove('selected'));
     card.classList.add('selected');
     S.level = card.dataset.level;
@@ -856,9 +874,22 @@ function applySnapshot(snap) {
   S.flash = snap.flash ? { text: snap.flash.text, t: snap.flash.t, max: snap.flash.max } : null;
   S.pulse = snap.pulse || 0; S.clock = snap.clock || S.clock;
   S.contact = snap.contact;
-  Object.assign(S.player, snap.player);
-  Object.assign(S.ai, snap.ai);
-  Object.assign(S.ball, snap.ball);
+  if (snap.reset || S.mode !== 'online-guest') {
+    Object.assign(S.player, snap.player);
+    Object.assign(S.ai, snap.ai);
+    Object.assign(S.ball, snap.ball);
+    S.net.target = null;
+  } else {
+    // guest: positions smooth/dead-reckon in update(); meta + velocities apply now
+    S.net.target = { player: snap.player, ai: snap.ai, ball: snap.ball };
+    const meta = (p, s) => { p.tx = s.tx; p.ty = s.ty; p.vx = s.vx; p.vy = s.vy; p.lift = s.lift; p.tilt = s.tilt; p.impact = s.impact; };
+    meta(S.player, snap.player);
+    meta(S.ai, snap.ai);
+    S.ball.vx = snap.ball.vx; S.ball.vy = snap.ball.vy; S.ball.vz = snap.ball.vz; S.ball.spin = snap.ball.spin;
+    S.ball.x += (snap.ball.x - S.ball.x) * 0.55;
+    S.ball.y += (snap.ball.y - S.ball.y) * 0.55;
+    S.ball.z += (snap.ball.z - S.ball.z) * 0.55;
+  }
   S.trail.push({ x: S.ball.x, y: S.ball.y, z: S.ball.z });
   if (S.trail.length > 14) S.trail.shift();
   if (snap.events) snap.events.forEach(playNetEvent);
@@ -879,6 +910,8 @@ function onNetData(data) {
   else if (data.type === 'input' && S.mode === 'online-host') {
     S.net.remoteTarget.x = clamp(+data.x || 0.5, PADDLE_X[0], PADDLE_X[1]);
     S.net.remoteTarget.y = clamp(+data.y || AI_Y, P2_Y[0], P2_Y[1]);
+  } else if (data.type === 'ctrl' && data.action === 'serve' && S.mode === 'online-host' && S.stage === 'serve' && S.server === 'ai') {
+    releaseServe();
   } else if (data.type === 'ctrl' && data.action === 'rematch' && S.mode === 'online-host' && S.stage === 'over') {
     startMatch();
     sendSnapshot(true);
@@ -954,6 +987,10 @@ function joinRoom(rawCode) {
     setOnlineStatus('Error: ' + (err && err.type ? err.type : 'connect failed') + ' — please check the room code and try again.');
   });
 }
+function sendCtrlServe() {
+  const c = S.net.conn;
+  if (c && c.open) { try { c.send({ type: 'ctrl', action: 'serve' }); } catch (_) {} }
+}
 function requestRematch() {
   const c = S.net.conn;
   if (c && c.open) { try { c.send({ type: 'ctrl', action: 'rematch' }); } catch (_) {} }
@@ -1024,9 +1061,23 @@ function update(dt) {
   S.ball.spin *= Math.max(0, 1 - dt * 0.8);
 
   if (S.mode === 'online-guest') {
-    // guest sirf apna input bhejta hai; ball/paddle host ke snapshot se aate hain
+    // guest only sends input; ball/paddles arrive via host snapshots (smoothed above)
     guestKeyboard(dt);
-    sendGuestInput();
+    S.net.inputAcc += dt;
+    if (S.net.inputAcc >= 1 / 30) { S.net.inputAcc = 0; sendGuestInput(); }
+    const tg = S.net.target;
+    if (tg) {
+      const k = 1 - Math.exp(-dt * 28);
+      S.player.x += (tg.player.x - S.player.x) * k;
+      S.player.y += (tg.player.y - S.player.y) * k;
+      S.ai.x += (tg.ai.x - S.ai.x) * k;
+      S.ai.y += (tg.ai.y - S.ai.y) * k;
+      const b = S.ball;
+      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.vz -= GRAV * dt;
+      if (b.z < 0) { b.z = 0; b.vz = Math.abs(b.vz) * 0.5; }
+      S.trail.push({ x: b.x, y: b.y, z: b.z });
+      if (S.trail.length > 14) S.trail.shift();
+    }
     if (S.flash) {
       S.flash.t -= dt;
       if (S.flash.t <= 0) S.flash = null;
@@ -1052,7 +1103,13 @@ function update(dt) {
     if (S.flash.t <= 0) S.flash = null;
   }
 
-  if (S.mode === 'online-host') sendSnapshot(false);
+  if (S.mode === 'online-host') {
+    S.net.sendAcc += dt;
+    if (S.stage === 'over' || S.net.sendAcc >= 1 / 30) {
+      S.net.sendAcc = 0;
+      sendSnapshot(false);
+    }
+  }
 }
 
 /* ============================================================
@@ -1067,82 +1124,82 @@ function tablePath(ctx, a, b, c, d) {
   ctx.closePath();
 }
 
-function drawBackground() {
+function drawBackground(oc) {
   const t = THEMES[S.theme];
-  const g = ctx.createRadialGradient(W / 2, H * 0.38, 40, W / 2, H * 0.38, H * 0.85);
+  const g = oc.createRadialGradient(W / 2, H * 0.38, 40, W / 2, H * 0.38, H * 0.85);
   g.addColorStop(0, t.bgA);
   g.addColorStop(0.55, t.bgB);
   g.addColorStop(1, t.bgC);
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  oc.fillStyle = g;
+  oc.fillRect(0, 0, W, H);
 
   // faint logo watermark ties the arena back to the Paddle Wars artwork
   if (logoImg.complete && logoImg.naturalWidth) {
     const scale = Math.min(W / logoImg.naturalWidth, H / logoImg.naturalHeight) * 1.12;
     const dw = logoImg.naturalWidth * scale;
     const dh = logoImg.naturalHeight * scale;
-    ctx.save();
-    ctx.globalAlpha = 0.075;
-    ctx.drawImage(logoImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    ctx.restore();
+    oc.save();
+    oc.globalAlpha = 0.075;
+    oc.drawImage(logoImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    oc.restore();
   }
 }
 
-function drawTable() {
+function drawTable(oc) {
   const t = THEMES[S.theme];
   const a = proj(-0.03, -0.06), b = proj(1.03, -0.06), c = proj(1.03, 2.06), d = proj(-0.03, 2.06);
 
   // outer rim glow
-  ctx.save();
-  ctx.shadowColor = t.rim;
-  ctx.shadowBlur = 40;
-  ctx.fillStyle = t.tableLow;
-  tablePath(ctx, a, b, c, d);
-  ctx.fill();
-  ctx.restore();
+  oc.save();
+  oc.shadowColor = t.rim;
+  oc.shadowBlur = 40;
+  oc.fillStyle = t.tableLow;
+  tablePath(oc, a, b, c, d);
+  oc.fill();
+  oc.restore();
 
   // playing surface
   const inner = [proj(0, 0), proj(1, 0), proj(1, 2), proj(0, 2)];
-  const g = ctx.createLinearGradient(0, VIEW.top, 0, VIEW.bottom);
+  const g = oc.createLinearGradient(0, VIEW.top, 0, VIEW.bottom);
   g.addColorStop(0, t.tableTop);
   g.addColorStop(0.5, t.tableMid);
   g.addColorStop(1, t.tableLow);
-  ctx.fillStyle = g;
-  tablePath(ctx, inner[0], inner[1], inner[2], inner[3]);
-  ctx.fill();
+  oc.fillStyle = g;
+  tablePath(oc, inner[0], inner[1], inner[2], inner[3]);
+  oc.fill();
 
   // soft table-top sheen (keeps the neon look but reads as a real surface)
-  const sheen = ctx.createLinearGradient(0, VIEW.top, W, VIEW.bottom);
+  const sheen = oc.createLinearGradient(0, VIEW.top, W, VIEW.bottom);
   sheen.addColorStop(0, 'rgba(255,255,255,.07)');
   sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
   sheen.addColorStop(1, rgba(t.rim, .035));
-  ctx.fillStyle = sheen;
-  ctx.fill();
+  oc.fillStyle = sheen;
+  oc.fill();
 
   // crisp markings: neon edge + thin white playing line
-  ctx.strokeStyle = rgba(t.rim, .55);
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(235,255,255,.62)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
+  oc.strokeStyle = rgba(t.rim, .55);
+  oc.lineWidth = 3;
+  oc.stroke();
+  oc.strokeStyle = 'rgba(235,255,255,.62)';
+  oc.lineWidth = 1.2;
+  oc.stroke();
 
   // centre line
   const c1 = proj(0.5, 0), c2 = proj(0.5, 2);
-  ctx.beginPath();
-  ctx.moveTo(c1.sx, c1.sy);
-  ctx.lineTo(c2.sx, c2.sy);
-  ctx.strokeStyle = 'rgba(255,255,255,.28)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  oc.beginPath();
+  oc.moveTo(c1.sx, c1.sy);
+  oc.lineTo(c2.sx, c2.sy);
+  oc.strokeStyle = 'rgba(255,255,255,.28)';
+  oc.lineWidth = 2;
+  oc.stroke();
 
   // subtle side glow on the far end
-  const fg = ctx.createLinearGradient(0, VIEW.top, 0, VIEW.top + 90);
+  const fg = oc.createLinearGradient(0, VIEW.top, 0, VIEW.top + 90);
   fg.addColorStop(0, rgba(t.rim, .10));
   fg.addColorStop(1, rgba(t.rim, 0));
-  ctx.fillStyle = fg;
-  tablePath(ctx, inner[0], inner[1], proj(1, 0.5), proj(0, 0.5));
-  ctx.fill();
+  oc.fillStyle = fg;
+  tablePath(oc, inner[0], inner[1], proj(1, 0.5), proj(0, 0.5));
+  oc.fill();
 }
 
 function drawNet() {
@@ -1286,7 +1343,7 @@ function drawPaddle(p, color, glow, dir) {
   // rubber face
   ctx.save();
   ctx.shadowColor = glow;
-  ctx.shadowBlur = (style === 'neon' ? 24 : 18) + (p.impact || 0) * 24;
+  ctx.shadowBlur = (style === 'neon' ? 16 : 11) + (p.impact || 0) * 12;
   bladePath(0, 0, rx, ry);
   ctx.fillStyle = style === 'carbon' ? '#1c1f24' : (style === 'retro' ? '#e07a3a' : color);
   ctx.fill();
@@ -1405,7 +1462,7 @@ function drawBall() {
 
   ctx.save();
   ctx.shadowColor = '#dff6ff';
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = 8;
   ctx.fillStyle = bg;
   ctx.beginPath();
   ctx.arc(bx, by, r, 0, Math.PI * 2);
@@ -1476,10 +1533,24 @@ function drawFlash() {
   ctx.restore();
 }
 
+/* static background+table cached once per theme (big mobile FPS win) */
+let staticLayer = null;
+let staticThemeKey = '';
+function buildStaticLayer() {
+  staticLayer = document.createElement('canvas');
+  staticLayer.width = W * DPR;
+  staticLayer.height = H * DPR;
+  const oc = staticLayer.getContext('2d');
+  oc.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawBackground(oc);
+  drawTable(oc);
+  staticThemeKey = S.theme;
+}
+
 function render() {
   ctx.clearRect(0, 0, W, H);
-  drawBackground();
-  drawTable();
+  if (!staticLayer || staticThemeKey !== S.theme) buildStaticLayer();
+  ctx.drawImage(staticLayer, 0, 0, W, H);
 
   const theme = THEMES[S.theme];
   const aiFirst = S.ball.y > S.ai.y;
@@ -1503,9 +1574,12 @@ function loop(ts) {
   lastTs = now;
   dt = Math.min(dt, 0.05);
 
-  if (S.stage !== 'idle' && S.stage !== 'paused' && S.stage !== 'over') update(dt);
-
-  render();
+  try {
+    if (S.stage !== 'idle' && S.stage !== 'paused' && S.stage !== 'over') update(dt);
+    render();
+  } catch (e) {
+    console.error(e);
+  }
   requestAnimationFrame(loop);
 }
 
