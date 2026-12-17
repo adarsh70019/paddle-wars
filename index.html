@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Paddle Wars — Neon Table Tennis</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="dot">●</span>PADDLE <b>WARS</b></div>
+    <div class="status" id="status">READY</div>
+  </header>
+
+  <!-- ============ SCREEN 1 : HOME ============ -->
+  <section class="screen" id="home">
+    <div class="panel home-panel">
+      <img class="game-logo" src="logo.png" alt="Paddle Wars logo">
+      <p class="eyebrow">NEON ARCADE TABLE TENNIS</p>
+      <h1>PADDLE<br><span>WARS</span></h1>
+      <p class="tagline">
+        Drag your paddle, place your shots and outsmart the computer.
+        First player to <b>10 points</b> wins the match.
+      </p>
+      <button class="cta" id="letsPlayBtn">LET'S PLAY THE GAME <span>→</span></button>
+      <p class="hint">1 PLAYER · VS COMPUTER · 3 DIFFICULTY LEVELS</p>
+
+      <div class="theme-picker">
+        <span>BACKGROUND</span>
+        <div class="theme-options">
+          <button class="theme-dot selected" data-theme="logo" title="Logo" aria-label="Logo background"></button>
+          <button class="theme-dot" data-theme="ember" title="Ember" aria-label="Ember background"></button>
+          <button class="theme-dot" data-theme="royal" title="Royal" aria-label="Royal background"></button>
+          <button class="theme-dot" data-theme="ice" title="Ice" aria-label="Ice background"></button>
+        </div>
+      </div>
+
+      <div class="theme-picker">
+        <span>BAT DESIGN</span>
+        <div class="theme-options">
+          <button class="bat-dot selected" data-bat="classic" title="Classic" aria-label="Classic bat"></button>
+          <button class="bat-dot" data-bat="neon" title="Neon" aria-label="Neon bat"></button>
+          <button class="bat-dot" data-bat="carbon" title="Carbon" aria-label="Carbon bat"></button>
+          <button class="bat-dot" data-bat="retro" title="Retro" aria-label="Retro bat"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2 : DIFFICULTY ============ -->
+  <section class="screen hidden" id="level">
+    <div class="panel">
+      <p class="eyebrow">MATCH SETUP</p>
+      <h2>Choose your difficulty</h2>
+      <p class="sub">The computer gets faster and more accurate as you climb.</p>
+
+      <div class="levels">
+        <button class="level-card selected" data-level="easy">
+          <span class="lvl-top"><b>EASY</b><i class="tick">✓</i></span>
+          <span class="lvl-desc">Slow returns, wide open gaps.</span>
+          <span class="lvl-bar"><i style="width:33%"></i></span>
+        </button>
+        <button class="level-card" data-level="medium">
+          <span class="lvl-top"><b>MEDIUM</b><i class="tick">✓</i></span>
+          <span class="lvl-desc">Faster shots, tighter angles.</span>
+          <span class="lvl-bar"><i style="width:66%"></i></span>
+        </button>
+        <button class="level-card" data-level="hard">
+          <span class="lvl-top"><b>DIFFICULT</b><i class="tick">✓</i></span>
+          <span class="lvl-desc">Quick, precise and relentless.</span>
+          <span class="lvl-bar"><i style="width:100%"></i></span>
+        </button>
+      </div>
+
+      <div class="row">
+        <button class="ghost" id="backHomeBtn">← Back</button>
+        <button class="cta" id="startMatchBtn">START MATCH <span>→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3 : GAME ============ -->
+  <section class="screen hidden" id="game">
+    <div class="hud">
+      <div class="score-side">
+        <span>YOU</span>
+        <b id="pScore">0</b>
+      </div>
+      <div class="hud-mid">
+        <span id="levelTag">EASY</span>
+        <em>FIRST TO 10</em>
+      </div>
+      <div class="score-side right">
+        <span>COMPUTER</span>
+        <b id="aScore">0</b>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="table" width="660" height="880" aria-label="Ping pong table"></canvas>
+
+      <div class="msg hidden" id="msg">
+        <div class="msg-card">
+          <p class="eyebrow" id="msgTag">PAUSED</p>
+          <h2 id="msgTitle">Take a breather</h2>
+          <p id="msgText">The match is paused.</p>
+          <div class="msg-btns">
+            <button class="cta small" id="msgMain">RESUME</button>
+            <button class="ghost" id="msgMenu">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="controls">Drag / touch the table to move your paddle &nbsp;·&nbsp; <kbd>W A S D</kbd> also works</p>
+
+    <div class="game-actions">
+      <button class="ghost" id="pauseBtn">Ⅱ Pause</button>
+      <button class="ghost" id="soundBtn">♪ Sound On</button>
+      <button class="ghost" id="themeBtn">◈ Background</button>
+      <button class="ghost" id="batBtn">🏓 CLASSIC</button>
+      <button class="ghost" id="quitBtn">⌂ Main menu</button>
+    </div>
+  </section>
+
+  <footer>Paddle Wars · drag to play · no internet needed</footer>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
