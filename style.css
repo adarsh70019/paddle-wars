@@ -230,6 +230,9 @@ body.in-game .topbar{padding-bottom:10px}
 #game .game-actions{margin-top:9px}
 body.in-game footer{display:none}
 
+/* clean look: only main headings, buttons and scores — no small descriptive text */
+.eyebrow,.tagline,.hint,.sub,.lvl-desc,.controls,.hud-mid em,.theme-picker>span,footer{display:none !important}
+
 footer{text-align:center;color:#4f617a;font:10px 'DM Mono',monospace;letter-spacing:1px;padding:22px 0 0}
 
 @media(max-width:420px){
