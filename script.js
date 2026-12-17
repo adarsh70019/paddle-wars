@@ -38,6 +38,7 @@ const TARGET_SCORE = 10;
 // Player can cover the whole table area (as requested)
 const PADDLE_X = [0.02, 0.98];
 const PLAYER_Y = [0.06, 1.96];
+const P2_Y = [0.04, 0.98];   // top player (local P2 / online guest)
 const AI_Y = 0.36;
 
 const LEVELS = {
@@ -79,6 +80,11 @@ logoImg.src = 'logo.png';
 const S = {
   screen: 'home',
   level: 'easy',
+  mode: 'computer',   // computer | local | online-host | online-guest
+  isServe: false,
+  soundEvents: [],
+  netDisconnected: false,
+  net: { peer: null, conn: null, code: '', guestTarget: { x: 0.5, y: 0.36 }, remoteTarget: { x: 0.5, y: 0.36 } },
   theme: 'logo',
   batStyle: 'classic',
   cfg: LEVELS.easy,
@@ -98,7 +104,7 @@ const S = {
   contact: null,
   player: { x: 0.5, y: 1.62, tx: 0.5, ty: 1.62, r: 0.082, speed: 0, vx: 0, vy: 0,
             angle: 0, lift: 0.16, tilt: 0, impact: 0 },
-  ai: { x: 0.5, y: AI_Y, tx: 0.5, ty: AI_Y, r: 0.082, vx: 0,
+  ai: { x: 0.5, y: AI_Y, tx: 0.5, ty: AI_Y, r: 0.082, vx: 0, vy: 0,
         lift: 0.16, tilt: 0, impact: 0 },
   ball: { x: 0.5, y: 1.5, z: 0.18, vx: 0, vy: 0, vz: 0, r: 0.022, spin: 0 }
 };
@@ -237,7 +243,7 @@ function toTable(clientX, clientY) {
 
 /* ---------------- screens / overlay ---------------- */
 function showScreen(name) {
-  ['home', 'level', 'game'].forEach(k => $(k).classList.toggle('hidden', k !== name));
+  ['home', 'mode', 'level', 'game'].forEach(k => $(k).classList.toggle('hidden', k !== name));
   document.body.classList.toggle('in-game', name === 'game');
   S.screen = name;
 }
@@ -251,12 +257,20 @@ function showMsg(tag, title, text, mainLabel) {
 function hideMsg() { msgEl.classList.add('hidden'); }
 
 /* ---------------- match control ---------------- */
+function modeLabel() {
+  if (S.mode === 'local') return '2P LOCAL';
+  if (S.mode === 'online-host' || S.mode === 'online-guest') return 'ONLINE';
+  return S.cfg.name;
+}
 function startMatch() {
   S.cfg = LEVELS[S.level];
   S.scores.player = 0;
   S.scores.ai = 0;
   S.server = 'player';
   S.serveCount = 0;
+  S.isServe = false;
+  S.soundEvents.length = 0;
+  S.netDisconnected = false;
   S.stage = 'point';
   S.timer = 1.0;
   S.flash = null;
@@ -265,18 +279,38 @@ function startMatch() {
   S.player.x = 0.5; S.player.y = 1.62; S.player.tx = 0.5; S.player.ty = 1.62;
   S.player.speed = 0; S.player.vx = 0; S.player.vy = 0;
   S.player.lift = 0.16; S.player.tilt = 0; S.player.impact = 0;
-  S.ai.x = 0.5; S.ai.tx = 0.5; S.ai.ty = AI_Y; S.ai.vx = 0;
+  S.ai.x = 0.5; S.ai.tx = 0.5; S.ai.ty = AI_Y; S.ai.vx = 0; S.ai.vy = 0;
   S.ai.lift = 0.16; S.ai.tilt = 0; S.ai.impact = 0;
+  S.net.remoteTarget.x = 0.5; S.net.remoteTarget.y = AI_Y;
+  S.net.guestTarget.x = 0.5; S.net.guestTarget.y = AI_Y;
   S.ball.z = 0.3; S.ball.vx = S.ball.vy = S.ball.vz = 0; S.ball.spin = 0;
-  levelTag.textContent = S.cfg.name;
+  levelTag.textContent = modeLabel();
+  const tt = $('targetTag'); if (tt) tt.textContent = 'FIRST TO 10 · WIN BY 2';
+  const pl = $('pLabel'), al = $('aLabel');
+  if (pl) pl.textContent = S.mode === 'computer' ? 'YOU' : 'PLAYER 1';
+  if (al) al.textContent = S.mode === 'computer' ? 'COMPUTER' : 'PLAYER 2';
+  const hint = $('controlsHint');
+  if (hint) {
+    if (S.mode === 'local') hint.innerHTML = 'Player 1: Drag / <kbd>W A S D</kbd> &nbsp;·&nbsp; Player 2: <kbd>← ↑ ↓ →</kbd> / <kbd>I J K L</kbd> &nbsp;·&nbsp; On phones, use multi-touch';
+    else if (S.mode === 'online-guest') hint.innerHTML = 'You are the top player — drag, touch, or use <kbd>← ↑ ↓ →</kbd>';
+    else if (S.mode === 'online-host') hint.innerHTML = 'You are the bottom player — drag, touch, or use <kbd>W A S D</kbd>';
+    else hint.innerHTML = 'Drag / touch the table to move your paddle &nbsp;·&nbsp; <kbd>W A S D</kbd> also works';
+  }
   updateHud();
   statusEl.textContent = 'IN MATCH';
   pauseBtn.textContent = 'Ⅱ Pause';
   hideMsg();
   showScreen('game');
-  flash('MATCH START · ' + S.cfg.name, 1.2);
+  flash('MATCH START · ' + modeLabel(), 1.2);
+}
+function matchWinner() {
+  const p = S.scores.player, a = S.scores.ai;
+  if (p >= TARGET_SCORE && p - a >= 2) return 'player';
+  if (a >= TARGET_SCORE && a - p >= 2) return 'ai';
+  return null;
 }
 function pauseMatch() {
+  if (S.mode === 'online-host' || S.mode === 'online-guest') { flash('Pause is disabled in online matches', 1.0); return; }
   if (S.stage === 'paused' || S.stage === 'over' || S.stage === 'idle') return;
   S.prevStage = S.stage;
   S.stage = 'paused';
@@ -292,6 +326,7 @@ function resumeMatch() {
   hideMsg();
 }
 function quitToMenu() {
+  closeNet();
   S.stage = 'idle';
   S.paused = false;
   statusEl.textContent = 'READY';
@@ -302,10 +337,21 @@ function endMatch(who) {
   S.stage = 'over';
   statusEl.textContent = 'MATCH COMPLETE';
   pauseBtn.textContent = 'Ⅱ Pause';
-  const win = who === 'player';
+  let tag, title;
+  if (S.mode === 'computer') {
+    tag = who === 'player' ? 'VICTORY' : 'GAME OVER';
+    title = who === 'player' ? 'You win!' : 'Computer wins';
+  } else if (S.mode === 'local') {
+    tag = 'MATCH OVER';
+    title = who === 'player' ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!';
+  } else {
+    const iWin = S.mode === 'online-guest' ? who === 'ai' : who === 'player';
+    tag = iWin ? 'VICTORY' : 'GAME OVER';
+    title = iWin ? 'You win!' : 'Opponent wins';
+  }
   showMsg(
-    win ? 'VICTORY' : 'GAME OVER',
-    win ? 'You win!' : 'Computer wins',
+    tag,
+    title,
     'Final score  ' + S.scores.player + ' — ' + S.scores.ai,
     'PLAY AGAIN'
   );
@@ -363,7 +409,8 @@ function prepareServe() {
   S.bounceCount = 0;
   S.stage = 'serve';
   S.timer = 0.5;
-  flash(ser === 'player' ? 'YOUR SERVE' : 'COMPUTER TO SERVE', 0.9);
+  if (S.mode === 'computer') flash(ser === 'player' ? 'YOUR SERVE' : 'COMPUTER TO SERVE', 0.9);
+  else flash(ser === 'player' ? 'P1 SERVE' : 'P2 SERVE', 0.9);
 }
 function releaseServe() {
   const ser = S.server;
@@ -372,6 +419,7 @@ function releaseServe() {
   const ty = ser === 'player' ? 0.30 + Math.random() * 0.38 : 1.32 + Math.random() * 0.38;
   launch(b, tx, ty, 0.85, b.z);
   S.stage = 'rally';
+  S.isServe = true;
   S.bounceCount = 0;
   S.aiNoise = newAiNoise();
   S.trail.length = 0;
@@ -405,7 +453,7 @@ function doHit(paddle, who) {
     ty = 0.18 + Math.random() * 0.40;
     b.spin = clamp((paddle.vx || 0) * 0.8 + off * 3, -9, 9);
     S.aiNoise = newAiNoise();
-  } else {
+  } else if (S.mode === 'computer') {
     flight = S.cfg.flight;
     const away = 1 - S.player.x;
     const mixed = away * (1 - S.cfg.close) + 0.5 * S.cfg.close;
@@ -413,18 +461,29 @@ function doHit(paddle, who) {
     // aim at where your bat actually is, so the ball arrives at the bat
     ty = clamp(S.player.y + (Math.random() - .5) * 0.18, 1.30, 1.82);
     b.spin = clamp((Math.random() - .5) * 6 + (0.5 - tx) * 4, -7, 7);
+  } else {
+    // human top player (local P2 / online guest) — same swing-speed rule, mirrored
+    const swing = Math.hypot(paddle.vx || 0, paddle.vy || 0);
+    power = clamp(0.85 + swing / 5.5, 0.8, 2.6);
+    flight = clamp(0.82 / power, 0.30, 0.92);
+    tx = clamp(b.x + off * 0.42 + (paddle.vx || 0) * 0.05, 0.06, 0.94);
+    ty = 1.42 + Math.random() * 0.40;
+    b.spin = clamp((paddle.vx || 0) * 0.8 + off * 3, -9, 9);
   }
 
   b.z = Math.max(b.z, 0.06);
   launch(b, tx, ty, flight, b.z);
   // keep player's swing energy in the shot (aimed launch + swing push)
-  if (who === 'player') {
+  if (who === 'player' || S.mode !== 'computer') {
     b.vx += (paddle.vx || 0) * 0.16;
     b.vy += (paddle.vy || 0) * 0.05;
     b.vz += Math.min(Math.abs(paddle.vy || 0) * 0.07, 0.8);
   }
   paddle.impact = 1;
-  Sound.hit(who, power);
+  const hitWho = (who === 'player' || S.mode !== 'computer') ? 'player' : 'ai';
+  Sound.hit(hitWho, power);
+  S.soundEvents.push({ k: 'hit', who: hitWho, power: power });
+  S.isServe = false;
   S.contact = { x: b.x, y: b.y, z: b.z, t: 0.36, who: who };
   S.lastHitter = who;
   S.bounceCount = 0;
@@ -440,12 +499,18 @@ function pointTo(who, reason) {
   S.timer = 1.15;
   S.scores[who]++;
   Sound.score(who);
+  S.soundEvents.push({ k: 'score', who: who });
   updateHud();
   S.serveCount++;
   if (S.serveCount % 2 === 0) S.server = other(S.server);
-  flash(reason + ' · ' + (who === 'player' ? 'YOUR POINT' : 'COMPUTER POINT'), 1.2);
+  let pointText;
+  if (S.mode === 'computer') pointText = who === 'player' ? 'YOUR POINT' : 'COMPUTER POINT';
+  else if (S.mode === 'local') pointText = who === 'player' ? 'PLAYER 1 POINT' : 'PLAYER 2 POINT';
+  else pointText = who === 'player' ? 'YOUR POINT' : 'OPPONENT POINT';
+  flash(reason + ' · ' + pointText, 1.2);
 
-  if (S.scores[who] >= TARGET_SCORE) endMatch(who);
+  const w = matchWinner();
+  if (w) endMatch(w);
 }
 
 /* ---------------- physics ---------------- */
@@ -485,6 +550,15 @@ function subStep(h) {
     b.z = Math.min(b.z, 0.05);
     b.vx *= 0.25; b.vy *= -0.2; b.vz = 0;
     Sound.net();
+    S.soundEvents.push({ k: 'net' });
+    if (S.isServe) {
+      // real TT rule: serve clips net and lands in = let, serve again (no point)
+      S.isServe = false;
+      S.stage = 'point';
+      S.timer = 0.8;
+      flash('LET · SERVE AGAIN', 0.9);
+      return;
+    }
     pointTo(other(S.lastHitter), 'NET');
     return;
   }
@@ -493,6 +567,7 @@ function subStep(h) {
     b.z = 0;
     const impact = Math.abs(b.vz);
     Sound.bounce(impact / 2.6);
+    S.soundEvents.push({ k: 'bounce', v: impact / 2.6 });
     b.vz = Math.max(impact * 0.5, 0.55);
     onBounce();
     if (S.stage !== 'rally') return;
@@ -517,8 +592,44 @@ function stepSim(dt) {
   }
 }
 
-/* ---------------- AI ---------------- */
+/* ---------------- top paddle: AI or human P2 ---------------- */
+function updateTopHuman(dt) {
+  const a = S.ai, b = S.ball;
+  if (S.mode === 'local') {
+    let kx = 0, ky = 0;
+    if (keys['arrowleft'] || keys['j']) kx -= 1;
+    if (keys['arrowright'] || keys['l']) kx += 1;
+    if (keys['arrowup'] || keys['i']) ky -= 1;
+    if (keys['arrowdown'] || keys['k']) ky += 1;
+    if (kx || ky) {
+      const n = Math.hypot(kx, ky);
+      a.tx = clamp(a.tx + (kx / n) * 1.35 * dt, PADDLE_X[0], PADDLE_X[1]);
+      a.ty = clamp(a.ty + (ky / n) * 1.10 * dt, P2_Y[0], P2_Y[1]);
+    }
+  } else if (S.mode === 'online-host') {
+    a.tx = clamp(S.net.remoteTarget.x, PADDLE_X[0], PADDLE_X[1]);
+    a.ty = clamp(S.net.remoteTarget.y, P2_Y[0], P2_Y[1]);
+  }
+  const ox = a.x, oy = a.y;
+  const k = 1 - Math.exp(-dt * 16);
+  a.x = clamp(a.x + (a.tx - a.x) * k, PADDLE_X[0], PADDLE_X[1]);
+  a.y = clamp(a.y + (a.ty - a.y) * k, P2_Y[0], P2_Y[1]);
+  a.vx = dt > 0 ? (a.x - ox) / dt : 0;
+  a.vy = dt > 0 ? (a.y - oy) / dt : 0;
+  const incoming = S.stage === 'rally' && b.vy < 0;
+  const near = Math.abs(b.y - a.y) < 0.35;
+  const targetLift = incoming && near ? clamp(b.z, 0.12, 0.55) : 0.16;
+  a.lift += (targetLift - a.lift) * Math.min(1, dt * 12);
+  const targetTilt = clamp(-a.vx * 0.06, -0.4, 0.4);
+  a.tilt += (targetTilt - a.tilt) * Math.min(1, dt * 12);
+  if (dt > 0 && !pointersHas('ai') && S.mode === 'local' && !keys['arrowleft'] && !keys['arrowright'] && !keys['arrowup'] && !keys['arrowdown'] && !keys['i'] && !keys['j'] && !keys['k'] && !keys['l']) {
+    a.vx *= Math.max(0, 1 - dt * 8); a.vy *= Math.max(0, 1 - dt * 8);
+  }
+}
+
+/* ---------------- AI (computer mode only) ---------------- */
 function updateAI(dt) {
+  if (S.mode !== 'computer') { updateTopHuman(dt); return; }
   const a = S.ai, b = S.ball;
   if (S.stage !== 'rally' && S.stage !== 'serve') return;
 
@@ -542,30 +653,44 @@ function updateAI(dt) {
   a.tilt += (targetTilt - a.tilt) * Math.min(1, dt * 12);
 }
 
-/* ---------------- player input ---------------- */
+/* ---------------- player input (mouse + multi-touch) ---------------- */
 const keys = {};
-let dragging = false;
-
+const activePointers = new Map();   // pointerId -> 'player' | 'ai' (multi-touch on phones)
+function pointersHas(who) {
+  for (const v of activePointers.values()) if (v === who) return true;
+  return false;
+}
 function movePlayerTo(x, y) {
   // set a target; updatePlayer() eases the bat there so movement stays smooth
   S.player.tx = clamp(x, PADDLE_X[0], PADDLE_X[1]);
   S.player.ty = clamp(y, PLAYER_Y[0], PLAYER_Y[1]);
 }
-
-function onPointer(e) {
+function moveTopTo(x, y) {
+  const cx = clamp(x, PADDLE_X[0], PADDLE_X[1]);
+  const cy = clamp(y, P2_Y[0], P2_Y[1]);
+  if (S.mode === 'online-guest') { S.net.guestTarget.x = cx; S.net.guestTarget.y = cy; }
+  else { S.ai.tx = cx; S.ai.ty = cy; }
+}
+function whoForTouch(t) {
+  if (S.mode === 'local') return t.y >= 1 ? 'player' : 'ai';  // phone: upper touch = P2, lower touch = P1
+  if (S.mode === 'online-guest') return 'ai';
+  return 'player';
+}
+function routePointer(e, isDown) {
   Sound.ensure();
   if (S.screen !== 'game' || S.stage === 'over' || S.stage === 'paused') return;
   if (e.target && e.target.closest && e.target.closest('.msg')) return;
   e.preventDefault();
   const t = toTable(e.clientX, e.clientY);
-  movePlayerTo(t.x, t.y);
-  dragging = true;
-  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  let who = activePointers.get(e.pointerId);
+  if (isDown || !who) { who = whoForTouch(t); activePointers.set(e.pointerId, who); }
+  if (who === 'ai') moveTopTo(t.x, t.y); else movePlayerTo(t.x, t.y);
+  if (isDown) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
 }
-canvas.addEventListener('pointerdown', onPointer);
-canvas.addEventListener('pointermove', e => { if (dragging) onPointer(e); });
-canvas.addEventListener('pointerup', () => { dragging = false; });
-canvas.addEventListener('pointercancel', () => { dragging = false; });
+canvas.addEventListener('pointerdown', e => routePointer(e, true));
+canvas.addEventListener('pointermove', e => { if (activePointers.has(e.pointerId)) routePointer(e, false); });
+canvas.addEventListener('pointerup', e => { activePointers.delete(e.pointerId); });
+canvas.addEventListener('pointercancel', e => { activePointers.delete(e.pointerId); });
 
 window.addEventListener('keydown', e => {
   Sound.ensure();
@@ -579,6 +704,7 @@ window.addEventListener('keydown', e => {
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   if (S.screen !== 'game') {
     if (k === 'enter' && !$('level').classList.contains('hidden')) startMatch();
+    else if (k === 'enter' && !$('mode').classList.contains('hidden')) $('modeNextBtn').click();
     return;
   }
   if (k === 'p' || k === 'escape') S.stage === 'paused' ? resumeMatch() : pauseMatch();
@@ -586,9 +712,42 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
 /* ---------------- UI wiring ---------------- */
-$('letsPlayBtn').addEventListener('click', () => { Sound.ui(); showScreen('level'); statusEl.textContent = 'SETUP'; });
-$('backHomeBtn').addEventListener('click', () => { Sound.ui(); showScreen('home'); statusEl.textContent = 'READY'; });
-$('startMatchBtn').addEventListener('click', () => { Sound.ui(); startMatch(); });
+$('letsPlayBtn').addEventListener('click', () => { Sound.ui(); showScreen('mode'); statusEl.textContent = 'MODE'; });
+$('backHomeBtn').addEventListener('click', () => { Sound.ui(); showScreen('mode'); statusEl.textContent = 'MODE'; });
+$('startMatchBtn').addEventListener('click', () => { Sound.ui(); S.mode = 'computer'; startMatch(); });
+
+/* mode select */
+let selectedMode = 'computer';
+function setMode(m) {
+  selectedMode = m;
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.toggle('selected', c.dataset.mode === m));
+  $('onlinePanel').classList.toggle('hidden', m !== 'online');
+  $('modeNextBtn').textContent = m === 'computer' ? 'CHOOSE DIFFICULTY →' : m === 'local' ? 'START MATCH →' : 'CREATE / JOIN KARO ↑';
+  if (m === 'online') statusEl.textContent = 'ONLINE';
+}
+document.querySelectorAll('.mode-card').forEach(card => {
+  card.addEventListener('click', () => { Sound.ui(); setMode(card.dataset.mode); });
+});
+$('backFromModeBtn').addEventListener('click', () => { Sound.ui(); closeNet(); showScreen('home'); statusEl.textContent = 'READY'; });
+$('modeNextBtn').addEventListener('click', () => {
+  Sound.ui();
+  if (selectedMode === 'computer') { S.mode = 'computer'; showScreen('level'); statusEl.textContent = 'SETUP'; }
+  else if (selectedMode === 'local') { S.mode = 'local'; startMatch(); }
+  else if (!S.net.code) setOnlineStatus('First create a room, or enter a code and press JOIN.');
+  else flash('Room is ready — the match starts when your friend joins', 1.4);
+});
+$('createRoomBtn').addEventListener('click', () => { Sound.ui(); selectedMode = 'online'; setMode('online'); createRoom(); });
+$('joinRoomBtn').addEventListener('click', () => { Sound.ui(); joinRoom($('joinCode').value); });
+$('copyLinkBtn').addEventListener('click', () => {
+  Sound.ui();
+  const link = joinLink(S.net.code);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(
+      () => setOnlineStatus('Invite link copied: ' + link),
+      () => setOnlineStatus('Link: ' + link)
+    );
+  } else setOnlineStatus('Link: ' + link);
+});
 
 document.querySelectorAll('.level-card').forEach(card => {
   card.addEventListener('click', () => {
@@ -615,7 +774,11 @@ $('quitBtn').addEventListener('click', () => { Sound.ui(); quitToMenu(); });
 msgMain.addEventListener('click', () => {
   Sound.ui();
   if (S.stage === 'paused') resumeMatch();
-  else if (S.stage === 'over') startMatch();
+  else if (S.stage === 'over') {
+    if (S.netDisconnected) { S.netDisconnected = false; quitToMenu(); }
+    else if (S.mode === 'online-guest') requestRematch();
+    else { startMatch(); if (S.mode === 'online-host') sendSnapshot(true); }
+  }
 });
 $('msgMenu').addEventListener('click', () => { Sound.ui(); quitToMenu(); });
 
@@ -623,13 +786,189 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && S.stage !== 'idle' && S.stage !== 'over') pauseMatch();
 });
 
+/* ---------------- online 2P (PeerJS free cloud broker — no custom server) ---------------- */
+function setOnlineStatus(t) {
+  const el = $('onlineStatus');
+  if (el) el.textContent = t;
+}
+function genRoomCode() {
+  const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+function peerIdFor(code) { return 'paddlewars1-' + code.toLowerCase(); }
+function joinLink(code) {
+  return location.origin + location.pathname + '?join=' + code;
+}
+function closeNet() {
+  try { if (S.net.conn) S.net.conn.close(); } catch (_) {}
+  try { if (S.net.peer) S.net.peer.destroy(); } catch (_) {}
+  S.net.conn = null;
+  S.net.peer = null;
+}
+function playNetEvent(e) {
+  if (!e) return;
+  if (e.k === 'bounce') Sound.bounce(e.v);
+  else if (e.k === 'hit') Sound.hit(e.who, e.power);
+  else if (e.k === 'net') Sound.net();
+  else if (e.k === 'score') Sound.score(e.who);
+}
+function makeSnapshot(reset) {
+  const p = S.player, a = S.ai, b = S.ball;
+  return {
+    reset: !!reset,
+    stage: S.stage, timer: +S.timer.toFixed(3),
+    scores: { player: S.scores.player, ai: S.scores.ai },
+    server: S.server, serveCount: S.serveCount, lastHitter: S.lastHitter, bounceCount: S.bounceCount, isServe: S.isServe,
+    flash: S.flash ? { text: S.flash.text, t: +S.flash.t.toFixed(2), max: S.flash.max } : null,
+    pulse: S.pulse, clock: S.clock,
+    contact: S.contact ? { x: S.contact.x, y: S.contact.y, z: S.contact.z, t: S.contact.t, who: S.contact.who } : null,
+    player: { x: p.x, y: p.y, tx: p.tx, ty: p.ty, vx: p.vx, vy: p.vy, lift: p.lift, tilt: p.tilt, impact: p.impact },
+    ai: { x: a.x, y: a.y, tx: a.tx, ty: a.ty, vx: a.vx, vy: a.vy, lift: a.lift, tilt: a.tilt, impact: a.impact },
+    ball: { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, spin: b.spin },
+    events: S.soundEvents.slice()
+  };
+}
+function sendSnapshot(reset) {
+  const c = S.net.conn;
+  if (!c || !c.open) return;
+  try { c.send({ type: 'snap', snap: makeSnapshot(reset) }); } catch (_) {}
+  S.soundEvents.length = 0;
+}
+function sendGuestInput() {
+  const c = S.net.conn;
+  if (!c || !c.open) return;
+  try { c.send({ type: 'input', x: S.net.guestTarget.x, y: S.net.guestTarget.y }); } catch (_) {}
+}
+function applySnapshot(snap) {
+  if (!snap) return;
+  const prevStage = S.stage;
+  if (snap.reset) {
+    const m = S.mode;
+    startMatch();
+    S.mode = m;
+  }
+  S.stage = snap.stage; S.timer = snap.timer;
+  S.scores.player = snap.scores.player; S.scores.ai = snap.scores.ai;
+  S.server = snap.server; S.serveCount = snap.serveCount; S.lastHitter = snap.lastHitter;
+  S.bounceCount = snap.bounceCount; S.isServe = !!snap.isServe;
+  S.flash = snap.flash ? { text: snap.flash.text, t: snap.flash.t, max: snap.flash.max } : null;
+  S.pulse = snap.pulse || 0; S.clock = snap.clock || S.clock;
+  S.contact = snap.contact;
+  Object.assign(S.player, snap.player);
+  Object.assign(S.ai, snap.ai);
+  Object.assign(S.ball, snap.ball);
+  S.trail.push({ x: S.ball.x, y: S.ball.y, z: S.ball.z });
+  if (S.trail.length > 14) S.trail.shift();
+  if (snap.events) snap.events.forEach(playNetEvent);
+  updateHud();
+  if (snap.stage === 'over') {
+    statusEl.textContent = 'MATCH COMPLETE';
+    if (prevStage !== 'over') {
+      const w = matchWinner() || (S.scores.player > S.scores.ai ? 'player' : 'ai');
+      endMatch(w);
+    }
+  } else if (snap.stage !== 'idle') {
+    statusEl.textContent = 'IN MATCH';
+  }
+}
+function onNetData(data) {
+  if (!data) return;
+  if (data.type === 'snap' && S.mode === 'online-guest') applySnapshot(data.snap);
+  else if (data.type === 'input' && S.mode === 'online-host') {
+    S.net.remoteTarget.x = clamp(+data.x || 0.5, PADDLE_X[0], PADDLE_X[1]);
+    S.net.remoteTarget.y = clamp(+data.y || AI_Y, P2_Y[0], P2_Y[1]);
+  } else if (data.type === 'ctrl' && data.action === 'rematch' && S.mode === 'online-host' && S.stage === 'over') {
+    startMatch();
+    sendSnapshot(true);
+  }
+}
+function onNetClose() {
+  if (S.mode !== 'online-host' && S.mode !== 'online-guest') return;
+  if (S.screen === 'game' && S.stage !== 'over') {
+    S.stage = 'over';
+    S.netDisconnected = true;
+    statusEl.textContent = 'DISCONNECTED';
+    showMsg('DISCONNECTED', 'Opponent disconnected', 'The match has ended. Return to the menu to play again.', 'MAIN MENU');
+  }
+  setOnlineStatus('Connection closed.');
+}
+function wireConn(conn) {
+  conn.on('data', onNetData);
+  conn.on('close', onNetClose);
+  conn.on('error', () => setOnlineStatus('Connection me error aayi.'));
+}
+function createRoom() {
+  Sound.ensure();
+  if (!window.Peer) { setOnlineStatus('An internet connection is required for online play.'); return; }
+  closeNet();
+  S.mode = 'online-host';
+  const code = genRoomCode();
+  S.net.code = code;
+  setOnlineStatus('Creating room...');
+  const peer = new Peer(peerIdFor(code));
+  S.net.peer = peer;
+  peer.on('open', () => {
+    $('roomCode').textContent = code;
+    $('roomInfo').classList.remove('hidden');
+    setOnlineStatus('Room ready! Share the invite link below — your friend can join from any device.');
+  });
+  peer.on('connection', conn => {
+    S.net.conn = conn;
+    wireConn(conn);
+    conn.on('open', () => {
+      setOnlineStatus('Opponent connected — match starting...');
+      startMatch();
+      sendSnapshot(true);
+    });
+  });
+  peer.on('error', err => {
+    if (err && err.type === 'unavailable-id') { createRoom(); return; }
+    setOnlineStatus('Error: ' + (err && err.type ? err.type : 'connection failed') + ' — please try creating the room again.');
+  });
+}
+function joinRoom(rawCode) {
+  Sound.ensure();
+  const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  if (code.length < 4) { setOnlineStatus('Please enter a valid 6-character room code.'); return; }
+  if (!window.Peer) { setOnlineStatus('An internet connection is required for online play.'); return; }
+  closeNet();
+  S.mode = 'online-guest';
+  S.net.code = code;
+  setOnlineStatus('Connecting...');
+  const peer = new Peer();
+  S.net.peer = peer;
+  peer.on('open', () => {
+    const conn = peer.connect(peerIdFor(code));
+    S.net.conn = conn;
+    wireConn(conn);
+    conn.on('open', () => setOnlineStatus('Connected — match starting...'));
+    setTimeout(() => {
+      if (S.mode === 'online-guest' && conn && !conn.open) {
+        setOnlineStatus('Room not found. Please check the code and ensure the host has created the room.');
+      }
+    }, 15000);
+  });
+  peer.on('error', err => {
+    setOnlineStatus('Error: ' + (err && err.type ? err.type : 'connect failed') + ' — please check the room code and try again.');
+  });
+}
+function requestRematch() {
+  const c = S.net.conn;
+  if (c && c.open) { try { c.send({ type: 'ctrl', action: 'rematch' }); } catch (_) {} }
+  flash('Rematch request sent — a new match starts when the host taps PLAY AGAIN', 1.6);
+}
+
 /* ---------------- player paddle update ---------------- */
 function updatePlayer(dt) {
+  if (S.mode === 'online-guest') return;   // guest ka paddle snapshot se aata hai
   let kx = 0, ky = 0;
-  if (keys['a'] || keys['arrowleft']) kx -= 1;
-  if (keys['d'] || keys['arrowright']) kx += 1;
-  if (keys['w'] || keys['arrowup']) ky -= 1;
-  if (keys['s'] || keys['arrowdown']) ky += 1;
+  const arrowsForP1 = S.mode === 'computer';   // 2P me arrows = Player 2
+  if (keys['a'] || (arrowsForP1 && keys['arrowleft'])) kx -= 1;
+  if (keys['d'] || (arrowsForP1 && keys['arrowright'])) kx += 1;
+  if (keys['w'] || (arrowsForP1 && keys['arrowup'])) ky -= 1;
+  if (keys['s'] || (arrowsForP1 && keys['arrowdown'])) ky += 1;
   if (kx || ky) {
     const n = Math.hypot(kx, ky);
     S.player.tx = clamp(S.player.tx + (kx / n) * 1.35 * dt, PADDLE_X[0], PADDLE_X[1]);
@@ -659,8 +998,22 @@ function updatePlayer(dt) {
 }
 
 /* ---------------- update loop ---------------- */
+function guestKeyboard(dt) {
+  const g = S.net.guestTarget;
+  let kx = 0, ky = 0;
+  if (keys['arrowleft'] || keys['j']) kx -= 1;
+  if (keys['arrowright'] || keys['l']) kx += 1;
+  if (keys['arrowup'] || keys['i']) ky -= 1;
+  if (keys['arrowdown'] || keys['k']) ky += 1;
+  if (kx || ky) {
+    const n = Math.hypot(kx, ky);
+    g.x = clamp(g.x + (kx / n) * 1.35 * dt, PADDLE_X[0], PADDLE_X[1]);
+    g.y = clamp(g.y + (ky / n) * 1.10 * dt, P2_Y[0], P2_Y[1]);
+  }
+}
 function update(dt) {
   S.clock += dt;
+  if (S.mode !== 'online-host' && S.mode !== 'online-guest') S.soundEvents.length = 0;
   if (S.pulse > 0) S.pulse = Math.max(0, S.pulse - dt * 3);
   if (S.player.impact > 0) S.player.impact = Math.max(0, S.player.impact - dt * 3.5);
   if (S.ai.impact > 0) S.ai.impact = Math.max(0, S.ai.impact - dt * 3.5);
@@ -669,6 +1022,17 @@ function update(dt) {
     if (S.contact.t <= 0) S.contact = null;
   }
   S.ball.spin *= Math.max(0, 1 - dt * 0.8);
+
+  if (S.mode === 'online-guest') {
+    // guest sirf apna input bhejta hai; ball/paddle host ke snapshot se aate hain
+    guestKeyboard(dt);
+    sendGuestInput();
+    if (S.flash) {
+      S.flash.t -= dt;
+      if (S.flash.t <= 0) S.flash = null;
+    }
+    return;
+  }
 
   updateAI(dt);
   updatePlayer(dt);
@@ -687,6 +1051,8 @@ function update(dt) {
     S.flash.t -= dt;
     if (S.flash.t <= 0) S.flash = null;
   }
+
+  if (S.mode === 'online-host') sendSnapshot(false);
 }
 
 /* ============================================================
@@ -1153,6 +1519,14 @@ function boot() {
   } catch (_) {}
   setTheme(THEMES[savedTheme] ? savedTheme : 'logo');
   setBatStyle(BAT_STYLES[savedBat] ? savedBat : 'classic');
+  try {
+    const jc = new URLSearchParams(location.search).get('join');
+    if (jc) {
+      setMode('online');
+      $('joinCode').value = jc.toUpperCase();
+      setOnlineStatus('Room found — press JOIN to enter the match.');
+    }
+  } catch (_) {}
   updateHud();
   syncSoundBtn();
   render();

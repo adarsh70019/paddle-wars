@@ -6,6 +6,7 @@
 <title>Paddle Wars — Neon Table Tennis</title>
 <link rel="icon" href="logo.png">
 <link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 </head>
 <body>
 
@@ -26,7 +27,7 @@
         First player to <b>10 points</b> wins the match.
       </p>
       <button class="cta" id="letsPlayBtn">LET'S PLAY THE GAME <span>→</span></button>
-      <p class="hint">1 PLAYER · VS COMPUTER · 3 DIFFICULTY LEVELS</p>
+      <p class="hint">1 PLAYER · 2 PLAYERS LOCAL · 2 PLAYERS ONLINE</p>
 
       <div class="theme-picker">
         <span>BACKGROUND</span>
@@ -46,6 +47,52 @@
           <button class="bat-dot" data-bat="carbon" title="Carbon" aria-label="Carbon bat"></button>
           <button class="bat-dot" data-bat="retro" title="Retro" aria-label="Retro bat"></button>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 1.5 : MODE SELECT ============ -->
+  <section class="screen hidden" id="mode">
+    <div class="panel">
+      <p class="eyebrow">GAME MODE</p>
+      <h2>Choose Game Mode</h2>
+      <p class="sub">Play on one device, or challenge a friend over Wi-Fi / the internet.</p>
+
+      <div class="levels">
+        <button class="level-card mode-card selected" data-mode="computer">
+          <span class="lvl-top"><b>VS COMPUTER</b><i class="tick">✓</i></span>
+          <span class="lvl-desc">1 Player · computer ke against, 3 difficulty levels.</span>
+        </button>
+        <button class="level-card mode-card" data-mode="local">
+          <span class="lvl-top"><b>2 PLAYERS · LOCAL</b><i class="tick">✓</i></span>
+          <span class="lvl-desc">Player 1: drag, touch or WASD · Player 2: arrow keys or IJKL. On phones both players use multi-touch.</span>
+        </button>
+        <button class="level-card mode-card" data-mode="online">
+          <span class="lvl-top"><b>2 PLAYERS · ONLINE</b><i class="tick">✓</i></span>
+          <span class="lvl-desc">Create a room and share the invite link — your friend joins from any device.</span>
+        </button>
+      </div>
+
+      <div class="online-box hidden" id="onlinePanel">
+        <div class="online-row">
+          <button class="cta small" id="createRoomBtn">CREATE ROOM</button>
+        </div>
+        <div id="roomInfo" class="hidden">
+          <p class="room-code" id="roomCode">------</p>
+          <div class="online-row">
+            <button class="ghost" id="copyLinkBtn">Copy Join Link</button>
+          </div>
+        </div>
+        <div class="online-row">
+          <input id="joinCode" type="text" placeholder="ENTER ROOM CODE" maxlength="10" autocomplete="off">
+          <button class="ghost" id="joinRoomBtn">JOIN</button>
+        </div>
+        <p id="onlineStatus">Create a room, or enter a friend's code to join.</p>
+      </div>
+
+      <div class="row">
+        <button class="ghost" id="backFromModeBtn">← Back</button>
+        <button class="cta" id="modeNextBtn">CHOOSE DIFFICULTY <span>→</span></button>
       </div>
     </div>
   </section>
@@ -86,15 +133,15 @@
   <section class="screen hidden" id="game">
     <div class="hud">
       <div class="score-side">
-        <span>YOU</span>
+        <span id="pLabel">YOU</span>
         <b id="pScore">0</b>
       </div>
       <div class="hud-mid">
         <span id="levelTag">EASY</span>
-        <em>FIRST TO 10</em>
+        <em id="targetTag">FIRST TO 10 · WIN BY 2</em>
       </div>
       <div class="score-side right">
-        <span>COMPUTER</span>
+        <span id="aLabel">COMPUTER</span>
         <b id="aScore">0</b>
       </div>
     </div>
@@ -115,7 +162,7 @@
       </div>
     </div>
 
-    <p class="controls">Drag / touch the table to move your paddle &nbsp;·&nbsp; <kbd>W A S D</kbd> also works</p>
+    <p class="controls" id="controlsHint">Drag / touch the table to move your paddle &nbsp;·&nbsp; <kbd>W A S D</kbd> also works</p>
 
     <div class="game-actions">
       <button class="ghost" id="pauseBtn">Ⅱ Pause</button>
