@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Paddle Wars — Neon Table Tennis</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="style.css?v=20261221b">
+<link rel="stylesheet" href="style.css?v=20261221c">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 </head>
 <body>
@@ -20,6 +20,42 @@
   <section class="screen" id="home">
     <div class="panel home-panel">
       <img class="game-logo" src="logo.png" alt="Paddle Wars logo">
+      <div id="heroArt" aria-hidden="true">
+        <svg class="art-spiderman" viewBox="0 0 100 100">
+          <g fill="none" stroke="#111827" stroke-width="5" stroke-linecap="round">
+            <path d="M42 38 L18 18 L10 26 M40 46 L12 40 L6 50 M41 54 L14 62 L8 56 M44 62 L22 78 L14 72"/>
+            <path d="M58 38 L82 18 L90 26 M60 46 L88 40 L94 50 M59 54 L86 62 L92 56 M56 62 L78 78 L86 72"/>
+          </g>
+          <ellipse cx="50" cy="64" rx="15" ry="19" fill="#dc2626"/>
+          <circle cx="50" cy="42" r="10" fill="#111827"/>
+          <ellipse cx="50" cy="60" rx="6" ry="10" fill="#111827" opacity=".55"/>
+        </svg>
+        <svg class="art-hulk" viewBox="0 0 100 100">
+          <g fill="#22c55e" stroke="#14532d" stroke-width="3">
+            <rect x="28" y="38" width="44" height="44" rx="12"/>
+            <rect x="28" y="22" width="11" height="24" rx="5"/>
+            <rect x="41" y="18" width="11" height="28" rx="5"/>
+            <rect x="54" y="20" width="11" height="26" rx="5"/>
+            <rect x="66" y="27" width="10" height="22" rx="5"/>
+            <ellipse cx="76" cy="62" rx="9" ry="13" transform="rotate(-18 76 62)"/>
+          </g>
+          <path d="M32 58 H68 M34 70 H66" stroke="#14532d" stroke-width="3" fill="none"/>
+        </svg>
+        <svg class="art-thor" viewBox="0 0 100 100">
+          <g transform="rotate(18 50 50)">
+            <rect x="45" y="42" width="10" height="48" rx="4" fill="#8a5a33"/>
+            <polygon points="22,14 78,14 72,44 28,44" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+            <rect x="22" y="26" width="56" height="7" fill="#f59e0b"/>
+          </g>
+          <polygon points="62,4 44,38 56,38 46,66 72,30 58,30" fill="#7dd3fc"/>
+        </svg>
+        <svg class="art-ironman" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="36" fill="none" stroke="#67e8f9" stroke-width="6"/>
+          <circle cx="50" cy="50" r="25" fill="none" stroke="#a5f3fc" stroke-width="3"/>
+          <circle cx="50" cy="50" r="15" fill="#cffafe"/>
+          <polygon points="50,34 64,62 36,62" fill="none" stroke="#0891b2" stroke-width="4" stroke-linejoin="round"/>
+        </svg>
+      </div>
       <p class="eyebrow">NEON ARCADE TABLE TENNIS</p>
       <h1>PADDLE<br><span>WARS</span></h1>
       <p class="tagline">
@@ -33,11 +69,7 @@
       <div class="theme-picker">
         <span>BACKGROUND</span>
         <div class="theme-options">
-          <button class="theme-dot selected" data-theme="logo" title="Logo" aria-label="Logo background"></button>
-          <button class="theme-dot" data-theme="ember" title="Ember" aria-label="Ember background"></button>
-          <button class="theme-dot" data-theme="royal" title="Royal" aria-label="Royal background"></button>
-          <button class="theme-dot" data-theme="ice" title="Ice" aria-label="Ice background"></button>
-          <button class="theme-dot" data-theme="spiderman" title="Spider-Man" aria-label="Spider-Man background"></button>
+          <button class="theme-dot selected" data-theme="spiderman" title="Spider-Man" aria-label="Spider-Man background"></button>
           <button class="theme-dot" data-theme="hulk" title="Hulk" aria-label="Hulk background"></button>
           <button class="theme-dot" data-theme="thor" title="Thor" aria-label="Thor background"></button>
           <button class="theme-dot" data-theme="ironman" title="Iron Man" aria-label="Iron Man background"></button>
@@ -188,6 +220,6 @@
   <footer>Paddle Wars · drag to play · no internet needed</footer>
 </div>
 
-<script src="script.js?v=20261221b"></script>
+<script src="script.js?v=20261221c"></script>
 </body>
 </html>
