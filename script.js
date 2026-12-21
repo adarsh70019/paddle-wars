@@ -51,20 +51,8 @@ const LEVELS = {
   hard:   { name: 'DIFFICULT', aiSpeed: 1.90, missRate: 0.07, flight: 0.66, close: 0.18, aimSpread: 0.10 }
 };
 
-// Background palettes. "logo" is taken from the uploaded Paddle Wars artwork.
+// Superhero background palettes
 const THEMES = {
-  logo:  { name: 'LOGO',  bgA: '#0d2334', bgB: '#0b0b2a', bgC: '#04040f',
-           tableTop: '#10245c', tableMid: '#142c68', tableLow: '#0b1640',
-           rim: '#59a5ff', net: '#59a5ff', player: '#59a5ff', ai: '#ca7747' },
-  ember: { name: 'EMBER', bgA: '#2a0b14', bgB: '#160610', bgC: '#050207',
-           tableTop: '#3a121b', tableMid: '#4a1720', tableLow: '#240a11',
-           rim: '#ff8a52', net: '#ff8a52', player: '#ff8a52', ai: '#ff5c7a' },
-  royal: { name: 'ROYAL', bgA: '#241046', bgB: '#130a28', bgC: '#05030d',
-           tableTop: '#251453', tableMid: '#2d1863', tableLow: '#160b34',
-           rim: '#a886ff', net: '#a886ff', player: '#a886ff', ai: '#ff8fd8' },
-  ice:   { name: 'ICE',   bgA: '#0b2b3b', bgB: '#071722', bgC: '#03090f',
-           tableTop: '#0b2b3a', tableMid: '#0c3444', tableLow: '#0a2532',
-           rim: '#54f1df', net: '#54f1df', player: '#54f1df', ai: '#9b8cff' },
   spiderman: { name: 'SPIDER-MAN', bgA: '#16265c', bgB: '#0d1030', bgC: '#05060f',
            tableTop: '#12245e', tableMid: '#1d2a52', tableLow: '#3a0f1e',
            rim: '#ff3b57', net: '#ff3b57', player: '#2f7bff', ai: '#ff3b57' },
@@ -102,7 +90,7 @@ const S = {
   soundEvents: [],
   netDisconnected: false,
   net: { peer: null, conn: null, code: '', guestTarget: { x: 0.5, y: 0.36 }, remoteTarget: { x: 0.5, y: 0.36 }, sendAcc: 0, inputAcc: 0, target: null },
-  theme: 'logo',
+  theme: 'spiderman',
   batStyle: 'classic',
   cfg: LEVELS.easy,
   stage: 'idle',          // idle | point | serve | rally | over | paused
@@ -1305,6 +1293,109 @@ function drawSpider(oc, x, y) {
   oc.restore();
 }
 
+function drawLightning(oc, x, y, s, alpha) {
+  oc.save();
+  oc.translate(x, y);
+  oc.scale(s, s);
+  oc.globalAlpha = alpha;
+  oc.fillStyle = '#7dd3fc';
+  oc.beginPath();
+  oc.moveTo(10, 0); oc.lineTo(0, 28); oc.lineTo(8, 28); oc.lineTo(2, 48);
+  oc.lineTo(22, 20); oc.lineTo(13, 20); oc.lineTo(24, 0);
+  oc.closePath();
+  oc.fill();
+  oc.restore();
+}
+function drawHammer(oc, x, y, rot, alpha) {
+  oc.save();
+  oc.translate(x, y);
+  oc.rotate(rot);
+  oc.scale(1.3, 1.3);
+  oc.globalAlpha = alpha;
+  oc.fillStyle = '#8a5a33';
+  oc.fillRect(-5, 8, 10, 54);
+  oc.fillStyle = '#cbd5e1';
+  oc.strokeStyle = '#64748b';
+  oc.lineWidth = 2;
+  oc.beginPath();
+  oc.moveTo(-34, -26); oc.lineTo(34, -26); oc.lineTo(28, 8); oc.lineTo(-28, 8);
+  oc.closePath();
+  oc.fill(); oc.stroke();
+  oc.fillStyle = '#f59e0b';
+  oc.fillRect(-33, -13, 66, 8);
+  oc.restore();
+}
+function drawGammaSplash(oc, x, y, R, alpha) {
+  const blobs = [[0, 0, 1], [0.7, 0.2, 0.6], [-0.6, 0.35, 0.7], [0.25, -0.5, 0.55], [-0.35, -0.4, 0.5], [0.5, 0.55, 0.45]];
+  oc.save();
+  oc.globalAlpha = alpha;
+  for (const b of blobs) {
+    oc.fillStyle = '#22c55e';
+    oc.beginPath();
+    oc.ellipse(x + b[0] * R, y + b[1] * R, R * 0.55 * b[2], R * 0.42 * b[2], b[0] * 2, 0, Math.PI * 2);
+    oc.fill();
+  }
+  oc.fillStyle = '#bbf7d0';
+  for (const b of [[0.4, 0.1], [-0.5, 0.6], [0.1, -0.7], [-0.8, -0.2], [0.9, -0.3]]) {
+    oc.beginPath(); oc.arc(x + b[0] * R, y + b[1] * R, R * 0.07, 0, Math.PI * 2); oc.fill();
+  }
+  oc.restore();
+}
+function drawFist(oc, x, y, rot, alpha) {
+  oc.save();
+  oc.translate(x, y);
+  oc.rotate(rot);
+  oc.scale(1.15, 1.15);
+  oc.globalAlpha = alpha;
+  oc.fillStyle = '#2fbf52';
+  oc.strokeStyle = '#14532d';
+  oc.lineWidth = 2.5;
+  oc.fillRect(-22, -4, 44, 40);
+  oc.strokeRect(-22, -4, 44, 40);
+  for (const fx of [-22, -9, 4, 16]) { oc.fillRect(fx, -20, 11, 20); oc.strokeRect(fx, -20, 11, 20); }
+  oc.beginPath(); oc.ellipse(26, 22, 9, 13, -0.3, 0, Math.PI * 2); oc.fill(); oc.stroke();
+  oc.beginPath(); oc.moveTo(-16, 14); oc.lineTo(16, 14); oc.moveTo(-14, 26); oc.lineTo(14, 26); oc.stroke();
+  oc.restore();
+}
+function drawReactor(oc, x, y, R, alpha) {
+  oc.save();
+  oc.globalAlpha = alpha;
+  oc.strokeStyle = '#67e8f9';
+  oc.lineWidth = Math.max(2, R * 0.14);
+  oc.beginPath(); oc.arc(x, y, R, 0, Math.PI * 2); oc.stroke();
+  oc.lineWidth = Math.max(1.5, R * 0.07);
+  oc.beginPath(); oc.arc(x, y, R * 0.68, 0, Math.PI * 2); oc.stroke();
+  oc.fillStyle = '#cffafe';
+  oc.beginPath(); oc.arc(x, y, R * 0.4, 0, Math.PI * 2); oc.fill();
+  oc.strokeStyle = '#0891b2';
+  oc.lineWidth = Math.max(2, R * 0.1);
+  oc.beginPath();
+  oc.moveTo(x, y - R * 0.42); oc.lineTo(x + R * 0.36, y + R * 0.3); oc.lineTo(x - R * 0.36, y + R * 0.3);
+  oc.closePath(); oc.stroke();
+  oc.restore();
+}
+function drawThemeDecor(oc) {
+  if (S.theme === 'spiderman') {
+    drawWeb(oc, 0, 0, 210, 1, 1, 0.5);
+    drawWeb(oc, W, 0, 160, -1, 1, 0.42);
+    drawWeb(oc, 0, H, 130, 1, -1, 0.32);
+    drawWeb(oc, W, H, 180, -1, -1, 0.38);
+    drawSpider(oc, W - 105, 122);
+  } else if (S.theme === 'thor') {
+    drawLightning(oc, 16, 12, 1.3, 0.75);
+    drawLightning(oc, W - 64, 128, 0.9, 0.5);
+    drawLightning(oc, 26, H - 140, 1, 0.45);
+    drawHammer(oc, W - 95, 108, 0.55, 0.95);
+  } else if (S.theme === 'hulk') {
+    drawGammaSplash(oc, 8, H - 4, 95, 0.5);
+    drawGammaSplash(oc, W - 6, 18, 72, 0.4);
+    drawFist(oc, W - 80, H - 96, -0.35, 0.55);
+  } else if (S.theme === 'ironman') {
+    drawReactor(oc, 60, 60, 36, 0.85);
+    drawReactor(oc, W - 54, H - 54, 28, 0.7);
+  }
+}
+
 function drawBackground(oc) {
   const t = THEMES[S.theme];
   const g = oc.createRadialGradient(W / 2, H * 0.38, 40, W / 2, H * 0.38, H * 0.85);
@@ -1325,14 +1416,6 @@ function drawBackground(oc) {
     oc.restore();
   }
 
-  // Spider-Man theme: webs in the corners, outside the board
-  if (S.theme === 'spiderman') {
-    drawWeb(oc, 0, 0, 210, 1, 1, 0.5);
-    drawWeb(oc, W, 0, 160, -1, 1, 0.42);
-    drawWeb(oc, 0, H, 130, 1, -1, 0.32);
-    drawWeb(oc, W, H, 180, -1, -1, 0.38);
-    drawSpider(oc, W - 105, 122);
-  }
 }
 
 function drawTable(oc) {
@@ -1755,6 +1838,7 @@ function buildStaticLayer() {
   oc.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawBackground(oc);
   drawTable(oc);
+  drawThemeDecor(oc);
   staticThemeKey = S.theme + (isFlipped() ? 'F' : 'N') + (isFlat() ? '2D' : '3D');
 }
 
@@ -1798,13 +1882,13 @@ function loop(ts) {
 
 /* ---------------- boot ---------------- */
 function boot() {
-  let savedTheme = 'logo';
+  let savedTheme = 'spiderman';
   let savedBat = 'classic';
   try {
-    savedTheme = localStorage.getItem('paddleWarsTheme') || 'logo';
+    savedTheme = localStorage.getItem('paddleWarsTheme') || 'spiderman';
     savedBat = localStorage.getItem('paddleWarsBat') || 'classic';
   } catch (_) {}
-  setTheme(THEMES[savedTheme] ? savedTheme : 'logo');
+  setTheme(THEMES[savedTheme] ? savedTheme : 'spiderman');
   setBatStyle(BAT_STYLES[savedBat] ? savedBat : 'classic');
   try {
     const t = parseInt(localStorage.getItem('paddleWarsTarget') || '10', 10);
