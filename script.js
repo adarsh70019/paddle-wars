@@ -39,6 +39,7 @@ const TARGET_SCORE = 10;
 const PADDLE_X = [0.02, 0.98];
 const PLAYER_Y = [0.06, 1.96];
 const P2_Y = [0.04, 0.98];   // top player (local P2 / online guest)
+const P1_Y_2P = [1.02, 1.96]; // bottom player side in 2P modes (bat stays on own side)
 const AI_Y = 0.36;
 
 const LEVELS = {
@@ -223,7 +224,9 @@ const Sound = (() => {
 })();
 
 /* ---------------- projection ---------------- */
-function proj(x, y) {
+/* Online guest sees the board from their own side (own bat at the bottom). */
+function isFlipped() { return S.mode === 'online-guest'; }
+function projRaw(x, y) {
   const t = clamp(y / 2, -0.15, 1.15);
   const w = VIEW.farW + (VIEW.nearW - VIEW.farW) * t;
   return {
@@ -232,13 +235,17 @@ function proj(x, y) {
     w: w
   };
 }
+function proj(x, y) {
+  return isFlipped() ? projRaw(1 - x, 2 - y) : projRaw(x, y);
+}
 function toTable(clientX, clientY) {
   const r = canvas.getBoundingClientRect();
   const px = (clientX - r.left) * (W / r.width);
   const py = (clientY - r.top) * (H / r.height);
   const t = (py - VIEW.top) / (VIEW.bottom - VIEW.top);
   const w = VIEW.farW + (VIEW.nearW - VIEW.farW) * t;
-  return { x: 0.5 + (px - VIEW.cx) / w, y: t * 2 };
+  const raw = { x: 0.5 + (px - VIEW.cx) / w, y: t * 2 };
+  return isFlipped() ? { x: 1 - raw.x, y: 2 - raw.y } : raw;
 }
 
 /* ---------------- screens / overlay ---------------- */
@@ -426,7 +433,7 @@ function releaseServe() {
   const b = S.ball;
   const tx = clamp(0.5 + (Math.random() - .5) * 0.55, 0.2, 0.8);
   const ty = ser === 'player' ? 0.30 + Math.random() * 0.38 : 1.32 + Math.random() * 0.38;
-  launch(b, tx, ty, 1.05, b.z);
+  launch(b, tx, ty, 0.92, b.z);
   S.stage = 'rally';
   S.isServe = true;
   S.bounceCount = 0;
@@ -459,8 +466,9 @@ function doHit(paddle, who) {
     const swing = Math.hypot(paddle.vx || 0, paddle.vy || 0);
     power = clamp(0.85 + swing / 5.5, 0.8, 2.6);
     flight = clamp(0.82 / power, 0.30, 0.92);     // fast swing = fast ball
-    tx = clamp(b.x + off * 0.42 + (paddle.vx || 0) * 0.05, 0.06, 0.94);
-    ty = 0.18 + Math.random() * 0.40;
+    // aim where the bat is swinging: vx steers left/right, vy (forward) drives depth
+    tx = clamp(b.x + off * 0.38 + (paddle.vx || 0) * 0.14, 0.05, 0.95);
+    ty = clamp(0.34 + (paddle.vy || 0) * 0.045 + Math.random() * 0.18, 0.14, 0.64);
     b.spin = clamp((paddle.vx || 0) * 0.8 + off * 3, -9, 9);
     S.aiNoise = newAiNoise();
   } else if (S.mode === 'computer') {
@@ -476,8 +484,8 @@ function doHit(paddle, who) {
     const swing = Math.hypot(paddle.vx || 0, paddle.vy || 0);
     power = clamp(0.85 + swing / 5.5, 0.8, 2.6);
     flight = clamp(0.82 / power, 0.30, 0.92);
-    tx = clamp(b.x + off * 0.42 + (paddle.vx || 0) * 0.05, 0.06, 0.94);
-    ty = 1.42 + Math.random() * 0.40;
+    tx = clamp(b.x + off * 0.38 + (paddle.vx || 0) * 0.14, 0.05, 0.95);
+    ty = clamp(1.66 + (paddle.vy || 0) * 0.045 + Math.random() * 0.18, 1.36, 1.86);
     b.spin = clamp((paddle.vx || 0) * 0.8 + off * 3, -9, 9);
   }
 
@@ -485,7 +493,7 @@ function doHit(paddle, who) {
   launch(b, tx, ty, flight, b.z);
   // keep player's swing energy in the shot (aimed launch + swing push)
   if (who === 'player' || S.mode !== 'computer') {
-    b.vx += (paddle.vx || 0) * 0.16;
+    b.vx += (paddle.vx || 0) * 0.22;
     b.vy += (paddle.vy || 0) * 0.05;
     b.vz += Math.min(Math.abs(paddle.vy || 0) * 0.07, 0.8);
   }
@@ -662,10 +670,14 @@ function pointersHas(who) {
   for (const v of activePointers.values()) if (v === who) return true;
   return false;
 }
+function p1YRange() {
+  return (S.mode === 'local' || S.mode === 'online-host') ? P1_Y_2P : PLAYER_Y;
+}
 function movePlayerTo(x, y) {
   // set a target; updatePlayer() eases the bat there so movement stays smooth
+  const yr = p1YRange();
   S.player.tx = clamp(x, PADDLE_X[0], PADDLE_X[1]);
-  S.player.ty = clamp(y, PLAYER_Y[0], PLAYER_Y[1]);
+  S.player.ty = clamp(y, yr[0], yr[1]);
 }
 function moveTopTo(x, y) {
   const cx = clamp(x, PADDLE_X[0], PADDLE_X[1]);
@@ -754,7 +766,7 @@ $('modeNextBtn').addEventListener('click', () => {
   else flash('Room is ready — the match starts when your friend joins', 1.4);
 });
 $('createRoomBtn').addEventListener('click', () => { Sound.ui(); selectedMode = 'online'; setMode('online'); createRoom(); });
-$('joinRoomBtn').addEventListener('click', () => { Sound.ui(); joinRoom($('joinCode').value); });
+$('joinRoomBtn').addEventListener('click', () => { Sound.ui(); S.net.retries = 0; joinRoom($('joinCode').value); });
 $('copyLinkBtn').addEventListener('click', () => {
   Sound.ui();
   const link = joinLink(S.net.code);
@@ -886,9 +898,9 @@ function applySnapshot(snap) {
     meta(S.player, snap.player);
     meta(S.ai, snap.ai);
     S.ball.vx = snap.ball.vx; S.ball.vy = snap.ball.vy; S.ball.vz = snap.ball.vz; S.ball.spin = snap.ball.spin;
-    S.ball.x += (snap.ball.x - S.ball.x) * 0.55;
-    S.ball.y += (snap.ball.y - S.ball.y) * 0.55;
-    S.ball.z += (snap.ball.z - S.ball.z) * 0.55;
+    S.ball.x += (snap.ball.x - S.ball.x) * 0.7;
+    S.ball.y += (snap.ball.y - S.ball.y) * 0.7;
+    S.ball.z += (snap.ball.z - S.ball.z) * 0.7;
   }
   S.trail.push({ x: S.ball.x, y: S.ball.y, z: S.ball.z });
   if (S.trail.length > 14) S.trail.shift();
@@ -930,8 +942,19 @@ function onNetClose() {
 function wireConn(conn) {
   conn.on('data', onNetData);
   conn.on('close', onNetClose);
-  conn.on('error', () => setOnlineStatus('Connection me error aayi.'));
+  conn.on('error', () => setOnlineStatus('Connection error. Please check your network and try again.'));
 }
+const PEER_OPTS = {
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelay.metered.ca', credential: 'openrelay.metered.ca' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelay.metered.ca', credential: 'openrelay.metered.ca' }
+    ]
+  }
+};
 function createRoom() {
   Sound.ensure();
   if (!window.Peer) { setOnlineStatus('An internet connection is required for online play.'); return; }
@@ -940,7 +963,7 @@ function createRoom() {
   const code = genRoomCode();
   S.net.code = code;
   setOnlineStatus('Creating room...');
-  const peer = new Peer(peerIdFor(code));
+  const peer = new Peer(peerIdFor(code), PEER_OPTS);
   S.net.peer = peer;
   peer.on('open', () => {
     $('roomCode').textContent = code;
@@ -970,7 +993,7 @@ function joinRoom(rawCode) {
   S.mode = 'online-guest';
   S.net.code = code;
   setOnlineStatus('Connecting...');
-  const peer = new Peer();
+  const peer = new Peer(undefined, PEER_OPTS);
   S.net.peer = peer;
   peer.on('open', () => {
     const conn = peer.connect(peerIdFor(code));
@@ -979,11 +1002,23 @@ function joinRoom(rawCode) {
     conn.on('open', () => setOnlineStatus('Connected — match starting...'));
     setTimeout(() => {
       if (S.mode === 'online-guest' && conn && !conn.open) {
-        setOnlineStatus('Room not found. Please check the code and ensure the host has created the room.');
+        if ((S.net.retries || 0) < 1) {
+          S.net.retries = 1;
+          setOnlineStatus('Retrying connection...');
+          joinRoom(code);
+        } else {
+          setOnlineStatus('Room not found. Please check the code and ensure the host has created the room.');
+        }
       }
-    }, 15000);
+    }, 12000);
   });
   peer.on('error', err => {
+    if (err && err.type === 'peer-unavailable' && (S.net.retries || 0) < 1) {
+      S.net.retries = 1;
+      setOnlineStatus('Retrying connection...');
+      setTimeout(() => { if (S.mode === 'online-guest') joinRoom(code); }, 1500);
+      return;
+    }
     setOnlineStatus('Error: ' + (err && err.type ? err.type : 'connect failed') + ' — please check the room code and try again.');
   });
 }
@@ -1008,15 +1043,16 @@ function updatePlayer(dt) {
   if (keys['s'] || (arrowsForP1 && keys['arrowdown'])) ky += 1;
   if (kx || ky) {
     const n = Math.hypot(kx, ky);
+    const yr = p1YRange();
     S.player.tx = clamp(S.player.tx + (kx / n) * 1.35 * dt, PADDLE_X[0], PADDLE_X[1]);
-    S.player.ty = clamp(S.player.ty + (ky / n) * 1.10 * dt, PLAYER_Y[0], PLAYER_Y[1]);
+    S.player.ty = clamp(S.player.ty + (ky / n) * 1.10 * dt, yr[0], yr[1]);
   }
 
   // smooth follow: the bat glides to the pointer instead of teleporting
   const ox = S.player.x, oy = S.player.y;
   const k = 1 - Math.exp(-dt * 16);
   S.player.x = clamp(S.player.x + (S.player.tx - S.player.x) * k, PADDLE_X[0], PADDLE_X[1]);
-  S.player.y = clamp(S.player.y + (S.player.ty - S.player.y) * k, PLAYER_Y[0], PLAYER_Y[1]);
+  { const yr = p1YRange(); S.player.y = clamp(S.player.y + (S.player.ty - S.player.y) * k, yr[0], yr[1]); }
   const vx = dt > 0 ? (S.player.x - ox) / dt : 0;
   const vy = dt > 0 ? (S.player.y - oy) / dt : 0;
   S.player.vx = S.player.vx * 0.25 + vx * 0.75;
@@ -1042,6 +1078,7 @@ function guestKeyboard(dt) {
   if (keys['arrowright'] || keys['l']) kx += 1;
   if (keys['arrowup'] || keys['i']) ky -= 1;
   if (keys['arrowdown'] || keys['k']) ky += 1;
+  kx = -kx; ky = -ky;   // guest view is flipped: screen-left/up = logical +x/+y
   if (kx || ky) {
     const n = Math.hypot(kx, ky);
     g.x = clamp(g.x + (kx / n) * 1.35 * dt, PADDLE_X[0], PADDLE_X[1]);
@@ -1064,10 +1101,10 @@ function update(dt) {
     // guest only sends input; ball/paddles arrive via host snapshots (smoothed above)
     guestKeyboard(dt);
     S.net.inputAcc += dt;
-    if (S.net.inputAcc >= 1 / 30) { S.net.inputAcc = 0; sendGuestInput(); }
+    if (S.net.inputAcc >= 1 / 60) { S.net.inputAcc = 0; sendGuestInput(); }
     const tg = S.net.target;
     if (tg) {
-      const k = 1 - Math.exp(-dt * 28);
+      const k = 1 - Math.exp(-dt * 40);
       S.player.x += (tg.player.x - S.player.x) * k;
       S.player.y += (tg.player.y - S.player.y) * k;
       S.ai.x += (tg.ai.x - S.ai.x) * k;
@@ -1105,7 +1142,7 @@ function update(dt) {
 
   if (S.mode === 'online-host') {
     S.net.sendAcc += dt;
-    if (S.stage === 'over' || S.net.sendAcc >= 1 / 30) {
+    if (S.stage === 'over' || S.net.sendAcc >= 1 / 60) {
       S.net.sendAcc = 0;
       sendSnapshot(false);
     }
@@ -1250,7 +1287,7 @@ function drawPaddle(p, color, glow, dir) {
   const rx = p.r * q.w;
   const ry = rx * 0.56;
   const headY = q.sy - lift * HEIGHT_SCALE;
-  const tilt = p.tilt || 0;
+  const tilt = (p.tilt || 0) * (isFlipped() ? -1 : 1);
   const shadow = clamp(1 - lift * 1.1, 0.32, 1);
   const style = S.batStyle || 'classic';
 
@@ -1544,23 +1581,25 @@ function buildStaticLayer() {
   oc.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawBackground(oc);
   drawTable(oc);
-  staticThemeKey = S.theme;
+  staticThemeKey = S.theme + (isFlipped() ? 'F' : 'N');
 }
 
 function render() {
   ctx.clearRect(0, 0, W, H);
-  if (!staticLayer || staticThemeKey !== S.theme) buildStaticLayer();
+  const key = S.theme + (isFlipped() ? 'F' : 'N');
+  if (!staticLayer || staticThemeKey !== key) buildStaticLayer();
   ctx.drawImage(staticLayer, 0, 0, W, H);
 
   const theme = THEMES[S.theme];
+  const fd = isFlipped() ? -1 : 1;
   const aiFirst = S.ball.y > S.ai.y;
-  if (aiFirst) drawPaddle(S.ai, theme.ai, theme.ai, -1);
+  if (aiFirst) drawPaddle(S.ai, theme.ai, theme.ai, -1 * fd);
 
   drawNet();
   drawBall();
 
-  if (!aiFirst) drawPaddle(S.ai, theme.ai, theme.ai, -1);
-  drawPaddle(S.player, theme.player, theme.player, 1);
+  if (!aiFirst) drawPaddle(S.ai, theme.ai, theme.ai, -1 * fd);
+  drawPaddle(S.player, theme.player, theme.player, 1 * fd);
 
   drawFlash();
 }
