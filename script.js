@@ -32,6 +32,9 @@ ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
 const VIEW = { cx: W / 2, top: 76, bottom: H - 92, farW: W * 0.60, nearW: W * 0.97 };
 const HEIGHT_SCALE = 200;      // px per unit of ball height
+const FLAT_RECT = { left: 40, right: W - 40, top: 78, bottom: H - 78 };  // 2D top-down board (local 2P)
+function isFlat() { return S.mode === 'local'; }
+function heightScale() { return isFlat() ? 110 : HEIGHT_SCALE; }
 const NET_Y = 1, NET_H = 0.14;
 const GRAV = 5.2;
 const TARGET_SCORE = 10;
@@ -236,12 +239,25 @@ function projRaw(x, y) {
   };
 }
 function proj(x, y) {
+  if (isFlat()) {
+    return {
+      sx: FLAT_RECT.left + x * (FLAT_RECT.right - FLAT_RECT.left),
+      sy: FLAT_RECT.top + (y / 2) * (FLAT_RECT.bottom - FLAT_RECT.top),
+      w: FLAT_RECT.right - FLAT_RECT.left
+    };
+  }
   return isFlipped() ? projRaw(1 - x, 2 - y) : projRaw(x, y);
 }
 function toTable(clientX, clientY) {
   const r = canvas.getBoundingClientRect();
   const px = (clientX - r.left) * (W / r.width);
   const py = (clientY - r.top) * (H / r.height);
+  if (isFlat()) {
+    return {
+      x: (px - FLAT_RECT.left) / (FLAT_RECT.right - FLAT_RECT.left),
+      y: ((py - FLAT_RECT.top) / (FLAT_RECT.bottom - FLAT_RECT.top)) * 2
+    };
+  }
   const t = (py - VIEW.top) / (VIEW.bottom - VIEW.top);
   const w = VIEW.farW + (VIEW.nearW - VIEW.farW) * t;
   const raw = { x: 0.5 + (px - VIEW.cx) / w, y: t * 2 };
@@ -1241,8 +1257,29 @@ function drawTable(oc) {
 
 function drawNet() {
   const l = proj(0, NET_Y), r = proj(1, NET_Y);
-  const h = NET_H * HEIGHT_SCALE;
+  const h = NET_H * heightScale();
   const top = l.sy - h;
+
+  if (isFlat()) {
+    const band = 10;
+    ctx.fillStyle = 'rgba(180,225,245,.18)';
+    ctx.fillRect(l.sx, l.sy - band, r.sx - l.sx, band * 2);
+    ctx.strokeStyle = 'rgba(200,240,255,.35)';
+    ctx.lineWidth = 1;
+    for (let x = l.sx + 7; x < r.sx; x += 14) {
+      ctx.beginPath(); ctx.moveTo(x, l.sy - band); ctx.lineTo(x, l.sy + band); ctx.stroke();
+    }
+    ctx.strokeStyle = rgba(THEMES[S.theme].rim, .85);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(l.sx, l.sy); ctx.lineTo(r.sx, l.sy); ctx.stroke();
+    ctx.strokeStyle = rgba(THEMES[S.theme].rim, .45);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(l.sx, l.sy - band); ctx.lineTo(r.sx, l.sy - band);
+    ctx.moveTo(l.sx, l.sy + band); ctx.lineTo(r.sx, l.sy + band);
+    ctx.stroke();
+    return;
+  }
 
   // net sheet
   ctx.beginPath();
@@ -1286,7 +1323,7 @@ function drawPaddle(p, color, glow, dir) {
   const lift = p.lift == null ? 0.16 : p.lift;
   const rx = p.r * q.w;
   const ry = rx * 0.56;
-  const headY = q.sy - lift * HEIGHT_SCALE;
+  const headY = q.sy - lift * heightScale();
   const tilt = (p.tilt || 0) * (isFlipped() ? -1 : 1);
   const shadow = clamp(1 - lift * 1.1, 0.32, 1);
   const style = S.batStyle || 'classic';
@@ -1306,7 +1343,7 @@ function drawPaddle(p, color, glow, dir) {
 
   // handle (style-dependent)
   const hStart = dir * ry * 0.55;
-  const hEnd = dir * (ry * 0.65 + lift * HEIGHT_SCALE * (dir > 0 ? 0.95 : 0.45));
+  const hEnd = dir * (ry * 0.65 + lift * heightScale() * (dir > 0 ? 0.95 : 0.45));
   const wood = ctx.createLinearGradient(-rx * 0.2, hStart, rx * 0.2, hEnd);
   if (style === 'neon') {
     wood.addColorStop(0, '#1b2333'); wood.addColorStop(0.5, '#51607a'); wood.addColorStop(1, '#141b28');
@@ -1468,14 +1505,14 @@ function drawBall() {
     const q = proj(t.x, t.y);
     const a = (i + 1) / S.trail.length * 0.30;
     ctx.beginPath();
-    ctx.arc(q.sx, q.sy - t.z * HEIGHT_SCALE, Math.max(1.5, b.r * q.w * (0.45 + a)), 0, Math.PI * 2);
+    ctx.arc(q.sx, q.sy - t.z * heightScale(), Math.max(1.5, b.r * q.w * (0.45 + a)), 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,255,255,' + a + ')';
     ctx.fill();
   }
 
   const p = proj(b.x, b.y);
   const r = Math.max(4.5, b.r * p.w);
-  const lift = b.z * HEIGHT_SCALE;
+  const lift = b.z * heightScale();
   const bx = p.sx, by = p.sy - lift;
 
   // shadow on the table (bigger/softer when higher)
@@ -1539,12 +1576,12 @@ function drawBall() {
     ctx.strokeStyle = c.who === 'player' ? '#ffffff' : '#d9ccff';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(cq.sx, cq.sy - c.z * HEIGHT_SCALE, cr, cr * 0.60, 0, 0, Math.PI * 2);
+    ctx.ellipse(cq.sx, cq.sy - c.z * heightScale(), cr, cr * 0.60, 0, 0, Math.PI * 2);
     ctx.stroke();
     for (let i = 0; i < 6; i++) {
       const ang = (Math.PI * 2 * i) / 6 + S.clock;
       const x1 = cq.sx + Math.cos(ang) * cr * 0.95;
-      const y1 = cq.sy - c.z * HEIGHT_SCALE + Math.sin(ang) * cr * 0.57;
+      const y1 = cq.sy - c.z * heightScale() + Math.sin(ang) * cr * 0.57;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x1 + Math.cos(ang) * r * 0.5, y1 + Math.sin(ang) * r * 0.3);
@@ -1581,12 +1618,12 @@ function buildStaticLayer() {
   oc.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawBackground(oc);
   drawTable(oc);
-  staticThemeKey = S.theme + (isFlipped() ? 'F' : 'N');
+  staticThemeKey = S.theme + (isFlipped() ? 'F' : 'N') + (isFlat() ? '2D' : '3D');
 }
 
 function render() {
   ctx.clearRect(0, 0, W, H);
-  const key = S.theme + (isFlipped() ? 'F' : 'N');
+  const key = S.theme + (isFlipped() ? 'F' : 'N') + (isFlat() ? '2D' : '3D');
   if (!staticLayer || staticThemeKey !== key) buildStaticLayer();
   ctx.drawImage(staticLayer, 0, 0, W, H);
 
