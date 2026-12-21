@@ -1256,6 +1256,55 @@ function tablePath(ctx, a, b, c, d) {
   ctx.closePath();
 }
 
+function drawWeb(oc, cx, cy, R, fx, fy, alpha) {
+  oc.save();
+  oc.translate(cx, cy);
+  oc.scale(fx, fy);
+  oc.strokeStyle = 'rgba(255,235,240,' + alpha + ')';
+  oc.lineWidth = 1.6;
+  const spokes = 7;
+  const pt = (i, r) => { const a = (i / (spokes - 1)) * Math.PI / 2; return [Math.cos(a) * r, Math.sin(a) * r]; };
+  oc.beginPath();
+  for (let i = 0; i < spokes; i++) { const p = pt(i, R); oc.moveTo(0, 0); oc.lineTo(p[0], p[1]); }
+  oc.stroke();
+  for (const fr of [0.3, 0.55, 0.8, 1]) {
+    const r = R * fr;
+    oc.beginPath();
+    for (let i = 0; i < spokes; i++) {
+      const p = pt(i, r);
+      if (i === 0) oc.moveTo(p[0], p[1]);
+      else {
+        const ma = ((i - 0.5) / (spokes - 1)) * Math.PI / 2;
+        oc.quadraticCurveTo(Math.cos(ma) * r * 0.84, Math.sin(ma) * r * 0.84, p[0], p[1]);
+      }
+    }
+    oc.stroke();
+  }
+  oc.restore();
+}
+function drawSpider(oc, x, y) {
+  oc.save();
+  oc.translate(x, y);
+  oc.scale(1.45, 1.45);
+  oc.strokeStyle = 'rgba(20,20,28,.9)';
+  oc.fillStyle = 'rgba(20,20,28,.92)';
+  oc.lineWidth = 1.8;
+  oc.beginPath(); oc.moveTo(0, -y); oc.lineTo(0, -12); oc.stroke();
+  for (const s of [-1, 1]) {
+    oc.beginPath();
+    oc.moveTo(s * 4, -4); oc.lineTo(s * 14, -10); oc.lineTo(s * 18, -2);
+    oc.moveTo(s * 4, 0); oc.lineTo(s * 15, -1); oc.lineTo(s * 19, 5);
+    oc.moveTo(s * 4, 4); oc.lineTo(s * 14, 6); oc.lineTo(s * 17, 13);
+    oc.moveTo(s * 3, 7); oc.lineTo(s * 11, 12); oc.lineTo(s * 12, 19);
+    oc.stroke();
+  }
+  oc.beginPath(); oc.ellipse(0, 4, 8, 10, 0, 0, Math.PI * 2); oc.fill();
+  oc.beginPath(); oc.arc(0, -7, 5.5, 0, Math.PI * 2); oc.fill();
+  oc.fillStyle = 'rgba(255,70,90,.95)';
+  oc.beginPath(); oc.ellipse(0, 3, 3.4, 5, 0, 0, Math.PI * 2); oc.fill();
+  oc.restore();
+}
+
 function drawBackground(oc) {
   const t = THEMES[S.theme];
   const g = oc.createRadialGradient(W / 2, H * 0.38, 40, W / 2, H * 0.38, H * 0.85);
@@ -1274,6 +1323,15 @@ function drawBackground(oc) {
     oc.globalAlpha = 0.075;
     oc.drawImage(logoImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
     oc.restore();
+  }
+
+  // Spider-Man theme: webs in the corners, outside the board
+  if (S.theme === 'spiderman') {
+    drawWeb(oc, 0, 0, 210, 1, 1, 0.5);
+    drawWeb(oc, W, 0, 160, -1, 1, 0.42);
+    drawWeb(oc, 0, H, 130, 1, -1, 0.32);
+    drawWeb(oc, W, H, 180, -1, -1, 0.38);
+    drawSpider(oc, W - 105, 122);
   }
 }
 
