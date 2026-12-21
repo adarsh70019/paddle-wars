@@ -21,6 +21,10 @@ body[data-theme="logo"]{ --bg:#08061a; --bg-glow:#15268e; --panel:#100b28; --pan
 body[data-theme="ember"]{ --bg:#0b0410; --bg-glow:#5a1620; --panel:#1b0a15; --panel-a:#2a101c; --panel-b:#120812; --line:#4a2230; --cyan:#ff8a52; --accent-rgb:255,138,82; --purple:#ff5c7a; --purple-rgb:255,92,122; }
 body[data-theme="royal"]{ --bg:#080418; --bg-glow:#3b1a72; --panel:#130d28; --panel-a:#1b1240; --panel-b:#0c0820; --line:#30235c; --cyan:#a886ff; --accent-rgb:168,134,255; --purple:#ff8fd8; --purple-rgb:255,143,216; }
 body[data-theme="ice"]{ --bg:#040b14; --bg-glow:#0d3a52; --panel:#081a26; --panel-a:#0c2734; --panel-b:#06121c; --line:#21465c; --cyan:#54f1df; --accent-rgb:84,241,223; --purple:#9b8cff; --purple-rgb:155,140,255; }
+body[data-theme="spiderman"]{ --bg:#070818; --bg-glow:#5c1226; --panel:#12122b; --panel-a:#1b1b3a; --panel-b:#0d0d24; --line:#3b2a55; --cyan:#ff4d6d; --accent-rgb:255,77,109; --purple:#4d9fff; --purple-rgb:77,159,255; }
+body[data-theme="hulk"]{ --bg:#030d06; --bg-glow:#14532d; --panel:#0a1f11; --panel-a:#12291a; --panel-b:#08150d; --line:#234d31; --cyan:#3ddc62; --accent-rgb:61,220,98; --purple:#d9f99d; --purple-rgb:217,249,157; }
+body[data-theme="thor"]{ --bg:#050b18; --bg-glow:#1e3a8a; --panel:#0a1830; --panel-a:#122544; --panel-b:#081426; --line:#274a75; --cyan:#38bdf8; --accent-rgb:56,189,248; --purple:#fbbf24; --purple-rgb:251,191,36; }
+body[data-theme="ironman"]{ --bg:#0d0503; --bg-glow:#7c2d12; --panel:#1c0d07; --panel-a:#2b1409; --panel-b:#170a05; --line:#5c2e17; --cyan:#ff8a3d; --accent-rgb:255,138,61; --purple:#ffd23f; --purple-rgb:255,210,63; }
 
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -131,6 +135,11 @@ body{
 .theme-dot[data-theme="ember"]{background:linear-gradient(135deg,#01041a,#9e0c29 55%,#ca7747)}
 .theme-dot[data-theme="royal"]{background:linear-gradient(135deg,#290c40,#42267e 55%,#ff8fd8)}
 .theme-dot[data-theme="ice"]{background:linear-gradient(135deg,#040b14,#54f1df 60%,#9b8cff)}
+.theme-options{flex-wrap:wrap;justify-content:center}
+.theme-dot[data-theme="spiderman"]{background:linear-gradient(135deg,#9e0c29,#0756e6)}
+.theme-dot[data-theme="hulk"]{background:linear-gradient(135deg,#14532d,#39ff6a 60%,#d9f99d)}
+.theme-dot[data-theme="thor"]{background:linear-gradient(135deg,#1e3a8a,#38bdf8 55%,#fbbf24)}
+.theme-dot[data-theme="ironman"]{background:linear-gradient(135deg,#7c2d12,#ff8a3d 55%,#ffd23f)}
 
 .bat-dot{
   width:22px;height:22px;border-radius:6px;border:2px solid transparent;

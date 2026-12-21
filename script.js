@@ -64,7 +64,19 @@ const THEMES = {
            rim: '#a886ff', net: '#a886ff', player: '#a886ff', ai: '#ff8fd8' },
   ice:   { name: 'ICE',   bgA: '#0b2b3b', bgB: '#071722', bgC: '#03090f',
            tableTop: '#0b2b3a', tableMid: '#0c3444', tableLow: '#0a2532',
-           rim: '#54f1df', net: '#54f1df', player: '#54f1df', ai: '#9b8cff' }
+           rim: '#54f1df', net: '#54f1df', player: '#54f1df', ai: '#9b8cff' },
+  spiderman: { name: 'SPIDER-MAN', bgA: '#16265c', bgB: '#0d1030', bgC: '#05060f',
+           tableTop: '#12245e', tableMid: '#1d2a52', tableLow: '#3a0f1e',
+           rim: '#ff3b57', net: '#ff3b57', player: '#2f7bff', ai: '#ff3b57' },
+  hulk: { name: 'HULK', bgA: '#0d2b16', bgB: '#071a0d', bgC: '#020a04',
+           tableTop: '#0e3320', tableMid: '#1a4d2a', tableLow: '#0a2415',
+           rim: '#39ff6a', net: '#39ff6a', player: '#39ff6a', ai: '#ffe14d' },
+  thor: { name: 'THOR', bgA: '#102a4d', bgB: '#0a1a33', bgC: '#040814',
+           tableTop: '#122f57', tableMid: '#173d6e', tableLow: '#0c2242',
+           rim: '#7dd3fc', net: '#7dd3fc', player: '#38bdf8', ai: '#fbbf24' },
+  ironman: { name: 'IRON MAN', bgA: '#2b0f08', bgB: '#180806', bgC: '#070303',
+           tableTop: '#3d1608', tableMid: '#57200c', tableLow: '#2b0e05',
+           rim: '#ffb020', net: '#ffb020', player: '#ff6a3d', ai: '#ffd23f' }
 };
 const THEME_ORDER = Object.keys(THEMES);
 
