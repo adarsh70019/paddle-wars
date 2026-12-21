@@ -285,6 +285,31 @@ function modeLabel() {
   if (S.mode === 'online-host' || S.mode === 'online-guest') return 'ONLINE';
   return (S.cfg || LEVELS.easy).name;
 }
+function goFullscreen() {
+  try {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el && el.requestFullscreen) {
+      const p = el.requestFullscreen();
+      if (p && p.catch) p.catch(() => {});
+      if (screen.orientation && screen.orientation.lock) {
+        setTimeout(() => {
+          try {
+            const lp = screen.orientation.lock('portrait');
+            if (lp && lp.catch) lp.catch(() => {});
+          } catch (_) {}
+        }, 350);
+      }
+    }
+  } catch (_) {}
+}
+function exitFullscreen() {
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      const p = document.exitFullscreen();
+      if (p && p.catch) p.catch(() => {});
+    }
+  } catch (_) {}
+}
 function startMatch() {
   if (!LEVELS[S.level]) S.level = 'easy';
   S.cfg = LEVELS[S.level];
@@ -326,6 +351,7 @@ function startMatch() {
   hideMsg();
   showScreen('game');
   flash('MATCH START · ' + modeLabel(), 1.2);
+  goFullscreen();
 }
 function matchWinner() {
   if (S.scores.player >= TARGET_SCORE) return 'player';
@@ -349,6 +375,7 @@ function resumeMatch() {
   hideMsg();
 }
 function quitToMenu() {
+  exitFullscreen();
   closeNet();
   S.stage = 'idle';
   S.paused = false;
@@ -432,7 +459,7 @@ function prepareServe() {
   S.bounceCount = 0;
   S.stage = 'serve';
   const humanServer = (ser === 'player') || S.mode !== 'computer';
-  S.timer = humanServer ? 3.0 : 0.8;
+  S.timer = humanServer ? 9999 : 0.8;   // human serve waits for tap/key — ball auto nahi jayegi
   if (S.mode === 'computer') flash(ser === 'player' ? 'YOUR SERVE — TAP TO SERVE' : 'COMPUTER TO SERVE', 1.2);
   else flash(ser === 'player' ? 'P1 SERVE — TAP TO SERVE' : 'P2 SERVE — TAP TO SERVE', 1.2);
 }
@@ -719,6 +746,7 @@ function routePointer(e, isDown) {
   if (isDown || !who) { who = whoForTouch(t); activePointers.set(e.pointerId, who); }
   if (who === 'ai') moveTopTo(t.x, t.y); else movePlayerTo(t.x, t.y);
   if (isDown) {
+    goFullscreen();
     tryServe(who);
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
   }
@@ -1146,7 +1174,8 @@ function update(dt) {
     if (S.timer <= 0) prepareServe();
   } else if (S.stage === 'serve') {
     S.timer -= dt;
-    if (S.timer <= 0) releaseServe();
+    // sirf computer (AI) apna serve khud karega — human serve tap/key ka wait karega
+    if (S.timer <= 0 && S.mode === 'computer' && S.server === 'ai') releaseServe();
   } else if (S.stage === 'rally') {
     stepSim(dt);
   }
