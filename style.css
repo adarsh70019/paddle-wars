@@ -230,6 +230,22 @@ body.in-game .topbar{padding-bottom:10px}
 #game .game-actions{margin-top:9px}
 body.in-game footer{display:none}
 
+.len-row{display:flex;gap:8px;justify-content:center;margin-top:16px}
+.len-chip{
+  background:#0a1422;border:1px solid #263a52;color:#a7b9cf;cursor:pointer;
+  font:700 14px 'Space Grotesk',sans-serif;min-width:52px;padding:10px 14px;border-radius:10px;transition:.15s;
+}
+.len-chip:hover{border-color:#3f5f80;transform:translateY(-1px)}
+.len-chip.selected{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.4),0 0 16px rgba(var(--accent-rgb),.25)}
+.stats-line{font-weight:700;font-size:14px;letter-spacing:1px;color:var(--cyan);margin:14px 0 0;min-height:18px}
+@keyframes pwFadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.home-panel .game-logo{animation:pwFadeUp .6s ease both}
+.home-panel h1{animation:pwFadeUp .6s .08s ease both}
+.home-panel .cta{animation:pwFadeUp .6s .16s ease both}
+@media (prefers-reduced-motion: reduce){
+  .home-panel .game-logo,.home-panel h1,.home-panel .cta{animation:none}
+}
+
 /* clean look: only main headings, buttons and scores — no small descriptive text */
 .eyebrow,.tagline,.hint,.sub,.lvl-desc,.controls,.hud-mid em,.theme-picker>span,footer{display:none !important}
 

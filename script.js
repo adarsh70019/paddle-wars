@@ -84,6 +84,7 @@ logoImg.src = 'logo.png';
 const S = {
   screen: 'home',
   level: 'easy',
+  targetScore: 10,
   mode: 'computer',   // computer | local | online-host | online-guest
   isServe: false,
   soundEvents: [],
@@ -112,6 +113,30 @@ const S = {
         lift: 0.16, tilt: 0, impact: 0 },
   ball: { x: 0.5, y: 1.5, z: 0.18, vx: 0, vy: 0, vz: 0, r: 0.022, spin: 0 }
 };
+
+/* player stats (vs computer, saved locally) */
+function loadStats() {
+  try {
+    const s = JSON.parse(localStorage.getItem('paddleWarsStats') || 'null');
+    if (s && typeof s === 'object') return { matches: s.matches || 0, wins: s.wins || 0, losses: s.losses || 0, streak: s.streak || 0, best: s.best || 0 };
+  } catch (_) {}
+  return { matches: 0, wins: 0, losses: 0, streak: 0, best: 0 };
+}
+let pStats = loadStats();
+function saveStats() { try { localStorage.setItem('paddleWarsStats', JSON.stringify(pStats)); } catch (_) {} }
+function renderStats() {
+  const el = $('statsLine');
+  if (!el) return;
+  el.textContent = pStats.matches > 0 ? ('MATCHES ' + pStats.matches + ' · WINS ' + pStats.wins + ' · STREAK ' + pStats.streak) : '';
+}
+function recordResult(who) {
+  if (S.mode !== 'computer') return;
+  pStats.matches++;
+  if (who === 'player') { pStats.wins++; pStats.streak++; if (pStats.streak > pStats.best) pStats.best = pStats.streak; }
+  else { pStats.losses++; pStats.streak = 0; }
+  saveStats();
+  renderStats();
+}
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const other = (who) => who === 'player' ? 'ai' : 'player';
@@ -334,7 +359,7 @@ function startMatch() {
   S.net.guestTarget.x = 0.5; S.net.guestTarget.y = AI_Y;
   S.ball.z = 0.3; S.ball.vx = S.ball.vy = S.ball.vz = 0; S.ball.spin = 0;
   levelTag.textContent = modeLabel();
-  const tt = $('targetTag'); if (tt) tt.textContent = 'FIRST TO 10';
+  const tt = $('targetTag'); if (tt) tt.textContent = 'FIRST TO ' + (S.targetScore || TARGET_SCORE);
   const pl = $('pLabel'), al = $('aLabel');
   if (pl) pl.textContent = S.mode === 'computer' ? 'YOU' : 'PLAYER 1';
   if (al) al.textContent = S.mode === 'computer' ? 'COMPUTER' : 'PLAYER 2';
@@ -354,8 +379,9 @@ function startMatch() {
   goFullscreen();
 }
 function matchWinner() {
-  if (S.scores.player >= TARGET_SCORE) return 'player';
-  if (S.scores.ai >= TARGET_SCORE) return 'ai';
+  const target = S.targetScore || TARGET_SCORE;
+  if (S.scores.player >= target) return 'player';
+  if (S.scores.ai >= target) return 'ai';
   return null;
 }
 function pauseMatch() {
@@ -384,6 +410,7 @@ function quitToMenu() {
   showScreen('home');
 }
 function endMatch(who) {
+  recordResult(who);
   S.stage = 'over';
   statusEl.textContent = 'MATCH COMPLETE';
   pauseBtn.textContent = 'Ⅱ Pause';
@@ -801,6 +828,15 @@ function setMode(m) {
 document.querySelectorAll('.mode-card').forEach(card => {
   card.addEventListener('click', () => { Sound.ui(); setMode(card.dataset.mode); });
 });
+document.querySelectorAll('.len-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    Sound.ui();
+    document.querySelectorAll('.len-chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+    S.targetScore = parseInt(chip.dataset.target, 10) || 10;
+    try { localStorage.setItem('paddleWarsTarget', String(S.targetScore)); } catch (_) {}
+  });
+});
 $('backFromModeBtn').addEventListener('click', () => { Sound.ui(); closeNet(); showScreen('home'); statusEl.textContent = 'READY'; });
 $('modeNextBtn').addEventListener('click', () => {
   Sound.ui();
@@ -894,6 +930,7 @@ function makeSnapshot(reset) {
     reset: !!reset,
     stage: S.stage, timer: +S.timer.toFixed(3),
     scores: { player: S.scores.player, ai: S.scores.ai },
+    targetScore: S.targetScore || TARGET_SCORE,
     server: S.server, serveCount: S.serveCount, lastHitter: S.lastHitter, bounceCount: S.bounceCount, isServe: S.isServe,
     flash: S.flash ? { text: S.flash.text, t: +S.flash.t.toFixed(2), max: S.flash.max } : null,
     pulse: S.pulse, clock: S.clock,
@@ -925,6 +962,7 @@ function applySnapshot(snap) {
   }
   S.stage = snap.stage; S.timer = snap.timer;
   S.scores.player = snap.scores.player; S.scores.ai = snap.scores.ai;
+  if (snap.targetScore) S.targetScore = snap.targetScore;
   S.server = snap.server; S.serveCount = snap.serveCount; S.lastHitter = snap.lastHitter;
   S.bounceCount = snap.bounceCount; S.isServe = !!snap.isServe;
   S.flash = snap.flash ? { text: snap.flash.text, t: snap.flash.t, max: snap.flash.max } : null;
@@ -1698,6 +1736,14 @@ function boot() {
   } catch (_) {}
   setTheme(THEMES[savedTheme] ? savedTheme : 'logo');
   setBatStyle(BAT_STYLES[savedBat] ? savedBat : 'classic');
+  try {
+    const t = parseInt(localStorage.getItem('paddleWarsTarget') || '10', 10);
+    if ([5, 10, 15, 21].includes(t)) S.targetScore = t;
+  } catch (_) {}
+  document.querySelectorAll('.len-chip').forEach(chip => {
+    chip.classList.toggle('selected', parseInt(chip.dataset.target, 10) === S.targetScore);
+  });
+  renderStats();
   try {
     const jc = new URLSearchParams(location.search).get('join');
     if (jc) {

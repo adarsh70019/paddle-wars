@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Paddle Wars — Neon Table Tennis</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261221">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 </head>
 <body>
@@ -28,6 +28,7 @@
       </p>
       <button class="cta" id="letsPlayBtn">LET'S PLAY THE GAME <span>→</span></button>
       <p class="hint">1 PLAYER · 2 PLAYERS LOCAL · 2 PLAYERS ONLINE</p>
+      <p class="stats-line" id="statsLine"></p>
 
       <div class="theme-picker">
         <span>BACKGROUND</span>
@@ -71,6 +72,13 @@
           <span class="lvl-top"><b>2 PLAYERS · ONLINE</b><i class="tick">✓</i></span>
           <span class="lvl-desc">Create a room and share the invite link — your friend joins from any device.</span>
         </button>
+      </div>
+
+      <div class="len-row" id="lenRow">
+        <button class="len-chip" data-target="5">5</button>
+        <button class="len-chip selected" data-target="10">10</button>
+        <button class="len-chip" data-target="15">15</button>
+        <button class="len-chip" data-target="21">21</button>
       </div>
 
       <div class="online-box hidden" id="onlinePanel">
@@ -176,6 +184,6 @@
   <footer>Paddle Wars · drag to play · no internet needed</footer>
 </div>
 
-<script src="script.js"></script>
+<script src="script.js?v=20261221"></script>
 </body>
 </html>
