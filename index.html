@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Paddle Wars — Neon Table Tennis</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="style.css?v=20261221d">
+<link rel="stylesheet" href="style.css?v=20261221e">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 </head>
 <body>
@@ -108,10 +108,45 @@
       <div class="theme-picker">
         <span>BACKGROUND</span>
         <div class="theme-options">
-          <button class="theme-dot selected" data-theme="spiderman" title="Spider-Man" aria-label="Spider-Man background"></button>
-          <button class="theme-dot" data-theme="hulk" title="Hulk" aria-label="Hulk background"></button>
-          <button class="theme-dot" data-theme="thor" title="Thor" aria-label="Thor background"></button>
-          <button class="theme-dot" data-theme="ironman" title="Iron Man" aria-label="Iron Man background"></button>
+          <button class="theme-dot selected" data-theme="spiderman" title="Spider-Man" aria-label="Spider-Man background">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <g fill="none" stroke="#111827" stroke-width="7" stroke-linecap="round">
+                <path d="M42 38 L18 18 L10 26 M40 46 L12 40 L6 50 M41 54 L14 62 L8 56 M44 62 L22 78 L14 72"/>
+                <path d="M58 38 L82 18 L90 26 M60 46 L88 40 L94 50 M59 54 L86 62 L92 56 M56 62 L78 78 L86 72"/>
+              </g>
+              <ellipse cx="50" cy="64" rx="15" ry="19" fill="#111827"/>
+              <circle cx="50" cy="42" r="10" fill="#111827"/>
+            </svg>
+          </button>
+          <button class="theme-dot" data-theme="hulk" title="Hulk" aria-label="Hulk background">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <g fill="#052e16">
+                <rect x="28" y="38" width="44" height="44" rx="12"/>
+                <rect x="28" y="22" width="11" height="24" rx="5"/>
+                <rect x="41" y="18" width="11" height="28" rx="5"/>
+                <rect x="54" y="20" width="11" height="26" rx="5"/>
+                <rect x="66" y="27" width="10" height="22" rx="5"/>
+                <ellipse cx="76" cy="62" rx="9" ry="13" transform="rotate(-18 76 62)"/>
+              </g>
+            </svg>
+          </button>
+          <button class="theme-dot" data-theme="thor" title="Thor" aria-label="Thor background">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <g transform="rotate(18 50 50)">
+                <rect x="45" y="42" width="10" height="48" rx="4" fill="#8a5a33"/>
+                <polygon points="22,14 78,14 72,44 28,44" fill="#e2e8f0" stroke="#64748b" stroke-width="3"/>
+                <rect x="22" y="26" width="56" height="7" fill="#f59e0b"/>
+              </g>
+              <polygon points="62,4 44,38 56,38 46,66 72,30 58,30" fill="#fef9c3"/>
+            </svg>
+          </button>
+          <button class="theme-dot" data-theme="ironman" title="Iron Man" aria-label="Iron Man background">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="36" fill="none" stroke="#a5f3fc" stroke-width="7"/>
+              <circle cx="50" cy="50" r="16" fill="#cffafe"/>
+              <polygon points="50,34 64,62 36,62" fill="none" stroke="#083344" stroke-width="5" stroke-linejoin="round"/>
+            </svg>
+          </button>
         </div>
       </div>
 
