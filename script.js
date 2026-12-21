@@ -40,9 +40,9 @@ const GRAV = 5.2;
 const TARGET_SCORE = 10;
 // Player can cover the whole table area (as requested)
 const PADDLE_X = [0.02, 0.98];
-const PLAYER_Y = [0.06, 1.96];
-const P2_Y = [0.04, 0.98];   // top player (local P2 / online guest)
-const P1_Y_2P = [1.02, 1.96]; // bottom player side in 2P modes (bat stays on own side)
+const PLAYER_Y = [1.12, 1.96]; // bottom player stays on own side (all modes)
+const P2_Y = [0.04, 0.90];   // top player (local P2 / online guest) stays on own side
+const P1_Y_2P = [1.12, 1.96]; // bottom player side in 2P modes (bat stays on own side)
 const AI_Y = 0.36;
 
 const LEVELS = {
@@ -1543,7 +1543,12 @@ function drawPaddle(p, color, glow, dir) {
   const lift = p.lift == null ? 0.16 : p.lift;
   const rx = p.r * q.w;
   const ry = rx * 0.56;
-  const headY = q.sy - lift * heightScale();
+  let liftPx = lift * heightScale();
+  { // bat ka lift screen par net ke us paar nahi jana chahiye
+    const netSy = proj(p.x, NET_Y).sy;
+    if (q.sy > netSy) liftPx = Math.min(liftPx, Math.max(0, (q.sy - netSy) * 0.92));
+  }
+  const headY = q.sy - liftPx;
   const tilt = (p.tilt || 0) * (isFlipped() ? -1 : 1);
   const shadow = clamp(1 - lift * 1.1, 0.32, 1);
   const style = S.batStyle || 'classic';
@@ -1563,7 +1568,7 @@ function drawPaddle(p, color, glow, dir) {
 
   // handle (style-dependent)
   const hStart = dir * ry * 0.55;
-  const hEnd = dir * (ry * 0.65 + lift * heightScale() * (dir > 0 ? 0.95 : 0.45));
+  const hEnd = dir * (ry * 0.65 + liftPx * (dir > 0 ? 0.95 : 0.45));
   const wood = ctx.createLinearGradient(-rx * 0.2, hStart, rx * 0.2, hEnd);
   if (style === 'neon') {
     wood.addColorStop(0, '#1b2333'); wood.addColorStop(0.5, '#51607a'); wood.addColorStop(1, '#141b28');
