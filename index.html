@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Paddle Wars — Neon Table Tennis</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="style.css?v=20261221e">
+<link rel="stylesheet" href="style.css?v=20261221f">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 </head>
 <body>
@@ -19,81 +19,12 @@
   <!-- ============ SCREEN 1 : HOME ============ -->
   <section class="screen" id="home">
     <div class="panel home-panel">
-      <div class="sticker st-1" data-hero="spiderman" aria-hidden="true">
-        <svg viewBox="0 0 100 100">
-          <path d="M50 10 C75 10 88 28 88 50 C88 72 72 90 50 90 C28 90 12 72 12 50 C12 28 25 10 50 10Z" fill="#d62828"/>
-          <path d="M50 12 V88 M18 32 Q50 46 82 32 M16 62 Q50 76 84 62" stroke="rgba(17,24,39,.35)" stroke-width="2.5" fill="none"/>
-          <path d="M30 38 C36 30 44 28 46 36 C47 43 40 46 34 45 C29 44 27 41 30 38Z" fill="#fff"/>
-          <path d="M70 38 C64 30 56 28 54 36 C53 43 60 46 66 45 C71 44 73 41 70 38Z" fill="#fff"/>
-        </svg>
-      </div>
-      <div class="sticker st-2" data-hero="thor" aria-hidden="true">
-        <svg viewBox="0 0 100 100">
-          <g transform="rotate(18 50 50)">
-            <rect x="45" y="42" width="10" height="48" rx="4" fill="#8a5a33"/>
-            <polygon points="22,14 78,14 72,44 28,44" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
-            <rect x="22" y="26" width="56" height="7" fill="#f59e0b"/>
-          </g>
-          <polygon points="62,4 44,38 56,38 46,66 72,30 58,30" fill="#7dd3fc"/>
-        </svg>
-      </div>
-      <div class="sticker st-3" data-hero="hulk" aria-hidden="true">
-        <svg viewBox="0 0 100 100">
-          <g fill="#22c55e" stroke="#14532d" stroke-width="3">
-            <rect x="28" y="38" width="44" height="44" rx="12"/>
-            <rect x="28" y="22" width="11" height="24" rx="5"/>
-            <rect x="41" y="18" width="11" height="28" rx="5"/>
-            <rect x="54" y="20" width="11" height="26" rx="5"/>
-            <rect x="66" y="27" width="10" height="22" rx="5"/>
-            <ellipse cx="76" cy="62" rx="9" ry="13" transform="rotate(-18 76 62)"/>
-          </g>
-          <path d="M32 58 H68 M34 70 H66" stroke="#14532d" stroke-width="3" fill="none"/>
-        </svg>
-      </div>
-      <div class="sticker st-4" data-hero="ironman" aria-hidden="true">
-        <svg viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="36" fill="none" stroke="#67e8f9" stroke-width="6"/>
-          <circle cx="50" cy="50" r="25" fill="none" stroke="#a5f3fc" stroke-width="3"/>
-          <circle cx="50" cy="50" r="15" fill="#cffafe"/>
-          <polygon points="50,34 64,62 36,62" fill="none" stroke="#0891b2" stroke-width="4" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <img class="game-logo" src="logo.png" alt="Paddle Wars logo">
+            <img class="game-logo" src="logo.png" alt="Paddle Wars logo">
       <div id="heroArt" aria-hidden="true">
-        <svg class="art-spiderman" viewBox="0 0 100 100">
-          <g fill="none" stroke="#111827" stroke-width="5" stroke-linecap="round">
-            <path d="M42 38 L18 18 L10 26 M40 46 L12 40 L6 50 M41 54 L14 62 L8 56 M44 62 L22 78 L14 72"/>
-            <path d="M58 38 L82 18 L90 26 M60 46 L88 40 L94 50 M59 54 L86 62 L92 56 M56 62 L78 78 L86 72"/>
-          </g>
-          <ellipse cx="50" cy="64" rx="15" ry="19" fill="#dc2626"/>
-          <circle cx="50" cy="42" r="10" fill="#111827"/>
-          <ellipse cx="50" cy="60" rx="6" ry="10" fill="#111827" opacity=".55"/>
-        </svg>
-        <svg class="art-hulk" viewBox="0 0 100 100">
-          <g fill="#22c55e" stroke="#14532d" stroke-width="3">
-            <rect x="28" y="38" width="44" height="44" rx="12"/>
-            <rect x="28" y="22" width="11" height="24" rx="5"/>
-            <rect x="41" y="18" width="11" height="28" rx="5"/>
-            <rect x="54" y="20" width="11" height="26" rx="5"/>
-            <rect x="66" y="27" width="10" height="22" rx="5"/>
-            <ellipse cx="76" cy="62" rx="9" ry="13" transform="rotate(-18 76 62)"/>
-          </g>
-          <path d="M32 58 H68 M34 70 H66" stroke="#14532d" stroke-width="3" fill="none"/>
-        </svg>
-        <svg class="art-thor" viewBox="0 0 100 100">
-          <g transform="rotate(18 50 50)">
-            <rect x="45" y="42" width="10" height="48" rx="4" fill="#8a5a33"/>
-            <polygon points="22,14 78,14 72,44 28,44" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
-            <rect x="22" y="26" width="56" height="7" fill="#f59e0b"/>
-          </g>
-          <polygon points="62,4 44,38 56,38 46,66 72,30 58,30" fill="#7dd3fc"/>
-        </svg>
-        <svg class="art-ironman" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="36" fill="none" stroke="#67e8f9" stroke-width="6"/>
-          <circle cx="50" cy="50" r="25" fill="none" stroke="#a5f3fc" stroke-width="3"/>
-          <circle cx="50" cy="50" r="15" fill="#cffafe"/>
-          <polygon points="50,34 64,62 36,62" fill="none" stroke="#0891b2" stroke-width="4" stroke-linejoin="round"/>
-        </svg>
+        <img class="art-spiderman hero-photo" src="theme-spiderman.jpg" alt="">
+        <img class="art-hulk hero-photo" src="theme-hulk.jpg" alt="">
+        <img class="art-thor hero-photo" src="theme-thor.jpg" alt="">
+        <img class="art-ironman hero-photo" src="theme-ironman.jpg" alt="">
       </div>
       <p class="eyebrow">NEON ARCADE TABLE TENNIS</p>
       <h1>PADDLE<br><span>WARS</span></h1>
@@ -117,7 +48,7 @@
               <ellipse cx="50" cy="64" rx="15" ry="19" fill="#111827"/>
               <circle cx="50" cy="42" r="10" fill="#111827"/>
             </svg>
-          </button>
+          <img class="dot-img" src="theme-spiderman.jpg" alt=""></button>
           <button class="theme-dot" data-theme="hulk" title="Hulk" aria-label="Hulk background">
             <svg viewBox="0 0 100 100" aria-hidden="true">
               <g fill="#052e16">
@@ -129,7 +60,7 @@
                 <ellipse cx="76" cy="62" rx="9" ry="13" transform="rotate(-18 76 62)"/>
               </g>
             </svg>
-          </button>
+          <img class="dot-img" src="theme-hulk.jpg" alt=""></button>
           <button class="theme-dot" data-theme="thor" title="Thor" aria-label="Thor background">
             <svg viewBox="0 0 100 100" aria-hidden="true">
               <g transform="rotate(18 50 50)">
@@ -139,14 +70,14 @@
               </g>
               <polygon points="62,4 44,38 56,38 46,66 72,30 58,30" fill="#fef9c3"/>
             </svg>
-          </button>
+          <img class="dot-img" src="theme-thor.jpg" alt=""></button>
           <button class="theme-dot" data-theme="ironman" title="Iron Man" aria-label="Iron Man background">
             <svg viewBox="0 0 100 100" aria-hidden="true">
               <circle cx="50" cy="50" r="36" fill="none" stroke="#a5f3fc" stroke-width="7"/>
               <circle cx="50" cy="50" r="16" fill="#cffafe"/>
               <polygon points="50,34 64,62 36,62" fill="none" stroke="#083344" stroke-width="5" stroke-linejoin="round"/>
             </svg>
-          </button>
+          <img class="dot-img" src="theme-ironman.jpg" alt=""></button>
         </div>
       </div>
 
@@ -294,6 +225,6 @@
   <footer>Paddle Wars · drag to play · no internet needed</footer>
 </div>
 
-<script src="script.js?v=20261221d"></script>
+<script src="script.js?v=20261221f"></script>
 </body>
 </html>

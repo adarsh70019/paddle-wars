@@ -1902,6 +1902,10 @@ function boot() {
   document.querySelectorAll('.len-chip').forEach(chip => {
     chip.classList.toggle('selected', parseInt(chip.dataset.target, 10) === S.targetScore);
   });
+  document.querySelectorAll('.dot-img').forEach(img => {
+    img.addEventListener('error', () => img.remove());
+    if (img.complete && img.naturalWidth === 0) img.remove();
+  });
   renderStats();
   try {
     const jc = new URLSearchParams(location.search).get('join');
